@@ -1,2 +1,17 @@
-# historias-para-dormir
-Podcasts curtos sobre curiosidades da Wikipédia
+# Histórias para dormir
+
+Podcasts curtos sobre curiosidades da Wikipédia. Lia e Caio são vozes sintéticas, e as conversas são escritas por IA com base em artigos da Wikipédia (CC BY-SA 4.0). Podem ter erros.
+
+**Ouvir:** https://fredpinheiro00.github.io/historias-para-dormir/
+
+## Como funciona
+
+1. Todo dia, às 6h23, o robô sorteia temas, escreve as conversas, confere com o artigo e grava as vozes.
+2. Ele abre um pedido na aba **Issues** com os episódios novos.
+3. O dono ouve e marca **Publicar** ou **Descartar**. Só o que for marcado em Publicar vai para `site/lista.json`, que o aplicativo lê.
+
+## Para o dono
+
+- **Chave do Google:** Settings > Secrets and variables > Actions > New repository secret, com o nome `GEMINI_API_KEY`. Nunca coloque a chave em um arquivo ou em uma Issue.
+- **Hospedagem:** Settings > Pages > Source: GitHub Actions.
+- **Gravar agora ou tirar um episódio do ar:** Actions > Robô dos episódios > Run workflow.

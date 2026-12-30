@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Histórias para dormir</title>
+<meta name="description" content="Conversas curtas sobre curiosidades da Wikipédia, para ouvir antes de dormir.">
+<style>
+body{margin:0;background:#151c42;color:#f1ecdc;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}main{max-width:640px;margin:auto;padding:40px 16px}
+h1{font:400 34px/1.1 Georgia,serif;margin:0 0 8px}p{margin:0;color:#c3c5ea}a{color:#f3ead0}
+article{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 16px;padding:20px 0;border-bottom:1px solid #4a5199}article:first-child{margin-top:16px}
+article>div:first-child{grid-row:1/4;width:72px;height:72px;border-radius:50%;background:#efe6cb;overflow:hidden}img{width:100%;height:100%;object-fit:cover}
+h2{font:400 21px/1.2 Georgia,serif;margin:0}audio{width:100%;margin-top:8px}small{display:block;color:#c3c5ea;font-size:13px}footer{margin-top:32px;font-size:14px;color:#c3c5ea}
+</style>
+</head>
+<body><main>
+<h1>Histórias para dormir</h1><p id="sub">Conversas curtas sobre curiosidades da Wikipédia.</p>
+<section id="l"></section>
+<footer>Lia e Caio são vozes sintéticas. As conversas são escritas por IA com base na Wikipédia (CC BY-SA 4.0) e podem ter erros.</footer>
+</main>
+<script type="module">
+const q=new URLSearchParams(location.search),so=q.get('previa'),base=so!==null?'previa/':'',$=(t,x={})=>Object.assign(document.createElement(t),x),l=document.getElementById('l'),sub=document.getElementById('sub');
+if(so!==null){sub.textContent='Prévia para aprovação. Ainda não está no aplicativo.';document.head.append($('meta',{name:'robots',content:'noindex'}))}
+try{
+  const d=await(await fetch(base+'lista.json',{cache:'no-cache'})).json(),e=d.episodios.filter(e=>!so||e.id===so);
+  if(!e.length)sub.textContent=so!==null?'Este episódio já foi publicado ou descartado.':'Os primeiros episódios chegam em breve.';
+  for(const x of e){const a=$('article'),c=$('div'),m=$('p');if(x.img)c.append($('img',{src:base+x.img,alt:'',loading:'lazy'}));
+    m.append(Math.floor(x.seg/60)+' min '+x.seg%60+' s. ',$('a',{href:/^https:/.test(x.url)?x.url:'#',textContent:'Artigo na Wikipédia'}));
+    a.append(c,$('h2',{textContent:x.titulo}),m,$('div'));const b=a.lastChild;b.append($('audio',{controls:true,preload:'none',src:base+x.audio}));if(x.cred)b.append($('small',{textContent:'Foto: '+x.cred+', via Wikimedia Commons'}));
+    if(so)for(const f of x.papo)b.append($('p',{textContent:(f.q==='L'?'Lia: ':'Caio: ')+f.t,style:'margin-top:8px'}));l.append(a)}
+}catch{sub.textContent='Não consegui carregar a lista agora.'}
+</script></body></html>
