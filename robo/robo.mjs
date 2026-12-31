@@ -149,7 +149,9 @@ async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
   if (AUTO && !REGRAVA.length) acalma();
   const X = app(chave); X.longo(longo); const LISTA = REGRAVA.length ? 'site/previa/regrava.json' : 'site/previa/lista.json', previa = REGRAVA.length ? { v: 1, episodios: [] } : le(LISTA, { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
-  const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
+  /* só espera quem ainda tem o áudio na prévia; os publicados já saíram de lá */
+  previa.episodios = previa.episodios.filter(e => fs.existsSync(p('site/previa', e.audio)));
+  const esperando = AUTO ? 0 : previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
   /* os que o dono pediu para regravar */
   const curtos = REGRAVA.map(id => le('site/lista.json', { v: 1, episodios: [] }).episodios.find(e => e.id === id)).filter(Boolean); if (REGRAVA.length) quantos = curtos.length;
@@ -165,7 +167,7 @@ async function gravar(quantos, longo) {
         if (!s) { console.log('artigo não abriu:', velho.titulo); falhas++; continue }
         Object.assign(s, { titulo: velho.titulo, wiki: velho.wiki, url: velho.url, tags: velho.tags });
       } else {
-        const Q = [...previa.episodios, ...novos]; if (!temas.length && levas++ < 4) temas = await temasCalmos(X, Q);
+        const Q = [...le('site/lista.json', { v: 1, episodios: [] }).episodios.slice(0, 12).reverse(), ...novos]; if (!temas.length && levas++ < 4) temas = await temasCalmos(X, Q);
         const t = temas.shift(); if (t) { s = await X.faixaWiki(t[0], t[1]); if (!s) { X.ouviu(t[0]); continue } }
       }
     } catch (e) { console.log('busca:', e?.message || e?.code) }
@@ -199,7 +201,7 @@ async function gravar(quantos, longo) {
       novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, ritmo: 85, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
-      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava(LISTA, previa); if (REGRAVA.length) continue; estado.feitos = [...feitos]; salvaEstado(); if (AUTO) publica(id);
+      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava(LISTA, previa); if (REGRAVA.length) continue; estado.feitos = [...feitos]; salvaEstado(); if (AUTO) { publica(id); previa.episodios = le(LISTA, { v: 1, episodios: [] }).episodios }
     } catch (e) { falhas++; console.log('  não deu:', e?.message || e?.code || e) }
   }
   if (REGRAVA.length) { console.log('Regravados, esperando o dono ouvir:', novos.map(e => e.titulo).join(', ') || 'nenhum'); if (!novos.length) process.exitCode = 1; return }
