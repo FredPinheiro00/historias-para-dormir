@@ -281,7 +281,7 @@ COMO CONVERSAM
 - TAMANHO DAS FALAS: varia bastante. ${LONGO?TAM.lia+' no episódio, a Lia fala mais longamente, de 30 a 60 palavras seguidas, contando uma parte com calma, como quem conta um caso, em frases curtas. No resto, ela fala de 8 a 25 palavras':'Duas ou três vezes a Lia fala de 25 a 40 palavras seguidas'}. As falas do Caio são curtas, de 2 a 18 palavras.
 - O CAIO NÃO ENTRA A CADA FRASE. Ele deixa a Lia terminar a ideia e só então comenta ou pergunta. Quando ela está contando algo mais comprido, ele não interrompe.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
-- UM FIO SÓ: o episódio gira em volta de UMA pergunta leve e concreta, que aparece até a quinta fala ("de onde vieram esses cavalos?"). Ela é respondida com calma perto da METADE. Depois da resposta não abra outro mistério: os dois só passeiam pelo que ela revelou. Fato que não conversa com a pergunta fica de fora, mesmo sendo curioso.
+- UM FIO SÓ: o episódio gira em volta de UMA pergunta leve e concreta, que aparece até a quinta fala ("de onde vieram esses cavalos?"). Ela é respondida com calma perto da METADE. Depois da resposta não abra outro mistério: os dois só passeiam pelo que ela revelou. Fato que não conversa com a pergunta fica de fora, mesmo sendo curioso.${s.gancho?'\n- A PERGUNTA DESTE EPISÓDIO é: "'+s.gancho+'" Diga do jeito de vocês. Se o texto não trouxer a resposta, troque por outra pergunta leve que o texto responda; nunca invente a resposta.':''}
 - MAIS CENA, MENOS NÚMERO: a Lia faz a gente ver o lugar, a luz, o bicho, a textura, o som, com o que o texto dá. No episódio inteiro, no MÁXIMO 3 números, contando datas e medidas, e só os que espantam. Os outros viram comparação ou jeito de falar: "há uns duzentos anos", "do tamanho de um bairro", "pesa menos que uma carta". Nada de listar países, subespécies, nomes de cientistas ou datas.
 - O PESADO FICA DE FORA, mesmo estando no texto: morte, naufrágio, guerra, briga, doença, sofrimento, perigo, extinção. Conte a parte boa e siga, sem avisar que pulou.
 - NÃO REPITA MULETA: "pois é", "peraí", "imagina", "exato", "olha só", "nossa", "sério?", "bem isso", "nada a ver" aparecem no máximo UMA vez cada um no episódio inteiro. Varie ou vá direto ao ponto.
@@ -312,7 +312,7 @@ CENA: a imagem que a Lia vai fazer a gente ver
 POUSO: a imagem tranquila do final
 Depois as falas: `:''}de ${LONGO?TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras no total. Nunca passe de '+TAM.pal[1]:'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além disso.
 
-ASSUNTO: ${s.titulo}
+ASSUNTO: ${s.assunto||s.titulo}
 TEXTO:
 ${fonte}`;
 const semSinal=t=>t.replace(/<[^<>]{1,20}>/g,' ').replace(/\|[^|]{0,40}\|/g,' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim();

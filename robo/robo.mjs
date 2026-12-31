@@ -34,7 +34,8 @@ function app(chave) {
   });
   const som = o => { if (o && typeof o === 'object') { if (typeof o.data === 'string' && o.data.length > 1000) return o.data; for (const v of Object.values(o)) { const x = som(v); if (x) return x } } return null };
   const Android = {
-    http(id, m, u, h, b) { (m === 'POST' && u.startsWith('https://generativelanguage.googleapis.com/') ? pedeSom : pede)(m, u, h || '{}', b || '').then(r => responde(id, r.st, r.txt), e => responde(id, 0, String(e?.message || e))) },
+    /* limite por minuto do Google: espera e tenta de novo, em vez de perder o tema */
+    http(id, m, u, h, b) { (m === 'POST' && u.startsWith('https://generativelanguage.googleapis.com/') ? pedeSom : pede)(m, u, h || '{}', b || '').then(async r => { for (let k = 0; k < 2 && r.st === 429 && !/PerDay|per day/i.test(r.txt) && !process.env.ROBO_TESTE; k++) { await new Promise(z => setTimeout(z, 40e3)); r = await pedeSom(m, u, h || '{}', b || '') } responde(id, r.st, r.txt) }, e => responde(id, 0, String(e?.message || e))) },
     grava(id, u, h, b, nome) {
       pedeSom('POST', u, h, b).then(r => {
         if (r.st !== 200) return responde(id, r.st, r.txt.slice(0, 600));
@@ -72,9 +73,19 @@ async function revisa(X, papo) {
 
 /* porteiro: só passa tema que combina com a hora de dormir. A IA lê uma leva de títulos de uma vez; se ela não responder, nada é gravado dessa leva */
 const NADA_A_VER = /\((?:[^)]*\b)?(álbum|canção|single|EP|filme|série|minissérie|telenovela|novela|programa|reality|jogo|banda|cantora?|atriz|ator|rapper|futebolista|jogadora?|clube|empresa|revista|personagem|mangá|anime|quadrinhos|político|partido)[^)]*\)|\b(temporada|campeonato|discografia|videografia|copa do mundo|eleiç)/i;
+/* a lista escolhida a dedo vem primeiro: cada tema já traz um título amigável e a pergunta do episódio */
+function escolhidos(feitos, Q) {
+  const ja = new Set(le('site/lista.json', { v: 1, episodios: [] }).episodios.map(e => slug(e.wiki))), sobra = le('robo/temas.json', []).filter(t => !feitos.has(slug(t.wiki)) && !ja.has(slug(t.wiki)));
+  for (let i = sobra.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[sobra[i], sobra[j]] = [sobra[j], sobra[i]] }
+  const saida = [], ult = Q.slice(-2).map(e => e.tema);
+  while (sobra.length) { let i = sobra.findIndex(t => !ult.includes(t.tema)); if (i < 0) i = 0; const t = sobra.splice(i, 1)[0]; saida.push(t); ult.push(t.tema); if (ult.length > 2) ult.shift() }
+  return saida;
+}
+/* luas, asteroides e planetas-anões que ninguém conhece não rendem conversa */
+const ASTRO = /\((?:satélite|lua|asteroide|planeta anão|planeta-anão|estrela|cratera|exoplaneta)[^)]*\)|\b(satélites de|luas de|asteroide|planeta anão|exoplaneta|objeto transnetuniano|cratera)\b|^\(?\d+\)? [A-Z]|^(NGC|HD|Kepler|Gliese|Messier|PSR|TRAPPIST)\b/i;
 async function temasCalmos(X, Q) {
   await X.montaCatalogo(); await X.garanteLeva(Q);
-  const c = X.sorteia(Q, { w: {} }, 40, Q.at(-1)?.tema).map(x => [x[0], x[1]]).filter(x => !NADA_A_VER.test(x[0]) || (X.ouviu(x[0]), false)); if (!c.length) return [];
+  const c = X.sorteia(Q, { w: {} }, 40, Q.at(-1)?.tema).map(x => [x[0], x[1]]).filter(x => !(NADA_A_VER.test(x[0]) || ASTRO.test(x[0])) || (X.ouviu(x[0]), false)); if (!c.length) return [];
   try {
     const t = await X.gemini(`Você escolhe os temas de um podcast brasileiro para ouvir na cama, pegando no sono. Duas pessoas amigas conversam uns 5 minutos sobre um artigo da Wikipédia.
 
@@ -83,6 +94,7 @@ RECUSE qualquer tema cujo centro seja: morte, crime, guerra, violência, tortura
 RECUSE cultura pop e gente famosa: disco, música, banda, cantor, filme, série, novela, jogo de videogame, personagem, celebridade, atleta, time, marca. A exceção é arte antiga ou um objeto com história curiosa.
 RECUSE também o que é amplo ou seco demais para virar conversa gostosa: países, estados, cidades comuns, empresas, edições de campeonatos, conceitos de manual.
 RECUSE aves e também bichos e plantas comuns, sem nada de extraordinário. Um bicho só passa se tiver uma história que qualquer pessoa contaria para um amigo (como o tardígrado, que sobrevive no espaço, ou o ornitorrinco). Nome científico em latim, recuse, a não ser que o bicho seja mesmo espantoso.
+RECUSE luas, asteroides, planetas-anões, crateras, estrelas e outros astros que uma pessoa comum não conhece pelo nome (Oberon, Calisto, Makemake). Do céu, só passa o que todo mundo já olhou ou já sonhou em ver: a Lua, os anéis de Saturno, um eclipse, uma aurora.
 PERGUNTA QUE DECIDE: alguém diria "sério? me conta mais"? Se não, recuse.
 Se o título não diz nada para uma pessoa comum e você não sabe o que é, recuse. Na dúvida, recuse.
 
@@ -157,7 +169,7 @@ async function gravar(quantos, longo) {
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
   /* os que o dono pediu para regravar */
   const curtos = REGRAVA.map(id => le('site/lista.json', { v: 1, episodios: [] }).episodios.find(e => e.id === id)).filter(Boolean); if (REGRAVA.length) quantos = curtos.length;
-  let temas = [], levas = 0;
+  let temas = [], levas = 0; const mao = REGRAVA.length ? [] : escolhidos(feitos, le('site/lista.json', { v: 1, episodios: [] }).episodios.slice(0, 2).reverse()); if (!REGRAVA.length) console.log('temas escolhidos a dedo que faltam:', mao.length);
   /* para antes do limite do GitHub, para dar tempo de guardar o que já gravou */
   let falhas = 0; const fim = Date.now() + 135 * 60e3;
   while (novos.length < quantos && falhas < 3 && X.temCota() && Date.now() < fim) {
@@ -168,15 +180,19 @@ async function gravar(quantos, longo) {
         velho = curtos.shift(); s = await X.faixaWiki(velho.wiki, velho.tema);
         if (!s) { console.log('artigo não abriu:', velho.titulo); falhas++; continue }
         Object.assign(s, { titulo: velho.titulo, wiki: velho.wiki, url: velho.url, tags: velho.tags });
+      } else if (mao.length) {
+        const t = mao.shift(); s = await X.faixaWiki(t.wiki, t.tema); if (!s) { console.log('sem artigo ou curto demais:', t.wiki); continue }
+        if (feitos.has(slug(s.wiki))) continue;
+        Object.assign(s, { titulo: t.titulo, assunto: s.wiki, gancho: t.gancho, daLista: true }); feitos.add(slug(t.wiki));
       } else {
         const Q = [...le('site/lista.json', { v: 1, episodios: [] }).episodios.slice(0, 12).reverse(), ...novos]; if (!temas.length && levas++ < 4) temas = await temasCalmos(X, Q);
         const t = temas.shift(); if (t) { s = await X.faixaWiki(t[0], t[1]); if (!s) { X.ouviu(t[0]); continue } }
       }
     } catch (e) { console.log('busca:', e?.message || e?.code) }
     if (!s) { falhas++; continue }
-    const id = velho ? velho.id.replace(/-(longo|v\d+)$/, '') + '-v' + (1 + +(velho.id.match(/-v(\d+)$/)?.[1] || 1)) : slug(s.wiki); X.ouviu(s.wiki); if (!velho && feitos.has(id)) continue;
-    const peso = velho || s.papo?.length ? 0 : pesado(X, s); if (peso > 5) { console.log('pesado demais para dormir:', s.titulo, '(' + peso + ' palavras)'); continue }
-    console.log('•', s.titulo, velho ? '(regravação)' : '');
+    const id = velho ? velho.id.replace(/-(longo|v\d+)$/, '') + '-v' + (1 + +(velho.id.match(/-v(\d+)$/)?.[1] || 1)) : slug(s.wiki); X.ouviu(s.wiki); if (!velho && !s.daLista && feitos.has(id)) continue;
+    const peso = velho || s.daLista || s.papo?.length ? 0 : pesado(X, s); if (peso > 5) { console.log('pesado demais para dormir:', s.titulo, '(' + peso + ' palavras)'); continue }
+    console.log('•', s.titulo, velho ? '(regravação)' : s.daLista ? '(' + s.wiki + ')' : '');
     try {
       if (longo) X.tamanho(await medida(X, s));
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
