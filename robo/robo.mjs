@@ -114,10 +114,27 @@ async function capa(s, id) {
   } catch (e) { console.log('  sem imagem:', e.message.split('\n')[0]); return false }
 }
 
+const mede = f => Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
+/* a dupla fala a 85% do ritmo natural dela, umas 2,17 palavras por segundo; o que a voz já fizer devagar não é esticado de novo */
+const RITMO = 2.17;
+const calma = (papo, seg) => Math.min(1, Math.max(.82, RITMO / (papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) / seg)));
+/* os que já estavam no ar ganham o mesmo ritmo, uma vez só; o arquivo muda de nome para o aplicativo baixar de novo */
+function acalma() {
+  const lista = le('site/lista.json', { v: 1, episodios: [] }); let n = 0;
+  for (const e of lista.episodios) {
+    if (e.ritmo) continue;
+    try {
+      const v = calma(e.papo, e.seg); if (v < .97) { const novo = e.audio.replace(/\.mp3$/, '-calma.mp3'); ff('-i', p('site', e.audio), '-af', 'atempo=' + v.toFixed(3), '-b:a', '64k', p('site', novo)); fs.rmSync(p('site', e.audio)); const antes = e.seg; e.audio = novo; e.seg = mede(p('site', novo)); console.log('mais calmo:', e.titulo, antes, '->', e.seg, 's') }
+      e.ritmo = 85; n++;
+    } catch (x) { console.log('não acalmei', e.titulo, x?.message) }
+  }
+  if (n) grava('site/lista.json', lista);
+}
 /* publica direto; com AUTO=false volta a pedir aprovação */
 const AUTO = process.env.AUTO !== 'false';
 async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
+  if (AUTO) acalma();
   const X = app(chave); X.longo(longo); const previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
@@ -155,17 +172,16 @@ async function gravar(quantos, longo) {
       if (!papo) continue;
       /* texto que não caberia em 5 minutos nem é gravado */
       if (longo && papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) > 635) { console.log('  pulei, texto longo demais para 5 minutos'); continue }
-      const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
-      ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', '-b:a', '64k', mp3);
-      const mede = () => Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
-      let seg = mede();
-      /* teto de 5 minutos no ritmo de 85% do aplicativo, que são 255 s de gravação: um tiquinho a mais se resolve acelerando no máximo 4%, sem mudar o tom */
-      if (seg > 255) { const t = mp3 + '.t.mp3'; ff('-i', mp3, '-af', 'atempo=' + Math.min(1.04, seg / 254).toFixed(3), '-b:a', '64k', t); fs.renameSync(t, mp3); console.log('   passou de 5 min:', seg, 's'); seg = mede() }
-      const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.7;
+      const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'), wav = path.join(TMP, id + '.norm.wav'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
+      ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', wav);
+      /* fala calma; se passar de 5 minutos, abre mão de parte da calma e, no limite, acelera até 4% */
+      const bruto = mede(wav), ritmo = Math.min(1.04, Math.max(calma(papo, bruto), bruto / 298));
+      ff('-i', wav, '-af', 'atempo=' + ritmo.toFixed(3), '-b:a', '64k', mp3); const seg = mede(mp3); console.log('   ritmo', ritmo.toFixed(2), '|', bruto, 's viraram', seg, 's');
+      const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.3;
       console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
       if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
       let img; if (velho?.img && fs.existsSync(p('site', velho.img))) { const f = p('site/previa/capas', id + '.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(p('site', velho.img), f); s.cred = velho.cred; img = true } else img = await capa(s, id);
-      novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
+      novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, ritmo: 85, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
       previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); estado.feitos = [...feitos]; salvaEstado(); if (AUTO) publica(id);

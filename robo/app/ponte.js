@@ -220,7 +220,7 @@ function gravaGemini(fs,s,prio=()=>false){
     etapa(s,2,'Gravando as vozes no Google',90);
     const papo=fs.some(f=>f.q==='C'),n=fs.length;
     /* mesmo tom do começo ao fim: o ouvinte estranha quando a voz tenta dar sono */
-    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, ritmo natural e leve, tranquila':'brasileiro, curioso, atento e divertido, conversando com uma amiga num podcast, voz próxima e calma, ritmo natural, sem exagero'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
+    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, fala devagar, sem pressa, com pausas naturais entre as frases':'brasileiro, curioso, atento e divertido, conversando com uma amiga num podcast, voz próxima e calma, fala devagar, sem pressa, sem exagero'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
     const V={L:'Aoede',C:'Puck'},NM={L:'Lia',C:'Caio'};
     const parts=fs.map((f,i)=>({text:f.g||f.t,speech_metadata:{...(papo?{speaker:NM[f.q]}:{}),style:jeito(f.q)}}));
     const speechConfig=papo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:['L','C'].map(q=>({speaker:NM[q],voiceConfig:{prebuiltVoiceConfig:{voiceName:V[q]}}}))}}:{voiceConfig:{prebuiltVoiceConfig:{voiceName:V.L}}};
@@ -265,7 +265,7 @@ C: Nossa, é verdade. Uma horta que é neta da outra.`;
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
 let LONGO=false;const longo=v=>{LONGO=v};
-/* o tamanho acompanha o tema; as vozes falam umas 2,6 palavras por segundo e o aplicativo toca a 85%; o teto é 5 minutos já nesse ritmo */
+/* o tamanho acompanha o tema; as vozes ficam em umas 2,17 palavras por segundo; o teto é 5 minutos */
 const TAMANHOS={P:{min:'2 minutos',falas:[18,26],pal:[250,320],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[28,36],pal:[390,470],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[38,48],pal:[510,590],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
 let TAM=TAMANHOS.G;const tamanho=k=>{TAM=TAMANHOS[k]||TAMANHOS.M};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
