@@ -3,6 +3,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import https from 'node:https';
 import { execFileSync } from 'node:child_process';
 
 const RAIZ = path.resolve(import.meta.dirname, '..'), p = (...a) => path.join(RAIZ, ...a);
@@ -26,11 +27,16 @@ function app(chave) {
     const r = await fetch(url, { method: metodo, headers: h, body: corpo || undefined, signal: AbortSignal.timeout(300e3) });
     return { st: r.status, txt: await r.text() };
   };
+  /* a gravação longa pode levar mais de 5 minutos para responder, e o fetch do Node desiste antes */
+  const pedeSom = process.env.ROBO_TESTE ? pede : (metodo, url, cab, corpo) => new Promise((ok, no) => {
+    const q = https.request(url, { method: metodo, headers: { ...JSON.parse(cab), 'user-agent': UA, 'content-length': Buffer.byteLength(corpo) }, timeout: 900e3 }, r => { const b = []; r.on('data', x => b.push(x)); r.on('end', () => ok({ st: r.statusCode, txt: Buffer.concat(b).toString() })); r.on('error', no) });
+    q.on('timeout', () => q.destroy(Error('demorou mais de 15 minutos'))); q.on('error', no); q.end(corpo);
+  });
   const som = o => { if (o && typeof o === 'object') { if (typeof o.data === 'string' && o.data.length > 1000) return o.data; for (const v of Object.values(o)) { const x = som(v); if (x) return x } } return null };
   const Android = {
     http(id, m, u, h, b) { pede(m, u, h, b).then(r => responde(id, r.st, r.txt), e => responde(id, 0, String(e?.message || e))) },
     grava(id, u, h, b, nome) {
-      pede('POST', u, h, b).then(r => {
+      pedeSom('POST', u, h, b).then(r => {
         if (r.st !== 200) return responde(id, r.st, r.txt.slice(0, 600));
         const d = som(JSON.parse(r.txt)); if (!d) return responde(id, 502, 'resposta sem áudio');
         const x = Buffer.from(d, 'base64'), wav = x.subarray(0, 4).toString() === 'RIFF', f = path.join(TMP, nome + (wav ? '.wav' : '.pcm'));
@@ -44,7 +50,7 @@ function app(chave) {
   class DOMParser { parseFromString(h) { return { body: { textContent: h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/g, ' ') } } } }
   ctx = vm.createContext({ window: { Android }, localStorage, DOMParser, setTimeout, clearTimeout, URL, addEventListener() { }, console: { log: console.log, warn: (...a) => console.log('  !', ...a), error: console.error } });
   const fonte = ['faixas', 'papo', 'ponte'].map(f => fs.readFileSync(p('robo/app', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros};', ctx);
+  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo};', ctx);
   return ctx.X;
 }
 
@@ -66,11 +72,11 @@ async function capa(s, id) {
   } catch (e) { console.log('  sem imagem:', e.message.split('\n')[0]); return false }
 }
 
-async function gravar(quantos) {
+async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
-  const X = app(chave), previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
+  const X = app(chave); X.longo(longo); const previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
-  const album = X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
+  const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
   if (!album.length || quantos > album.length) await X.montaCatalogo();
   let falhas = 0;
   while (novos.length < quantos && falhas < 3 && X.temCota()) {
@@ -89,7 +95,9 @@ async function gravar(quantos) {
       const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
       ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', '-b:a', '64k', mp3);
       const seg = Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
-      if (seg < 20) throw Error('áudio curto demais: ' + seg + ' s');
+      const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.7;
+      console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
+      if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
       const img = await capa(s, id);
       novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas });
       feitos.add(id); falhas = 0;
@@ -130,7 +138,7 @@ function tirar(id) {
 }
 
 const [acao, arg] = process.argv.slice(2);
-if (acao === 'gravar') await gravar(Math.max(1, Math.min(12, +arg || 6)));
+if (acao === 'gravar') await gravar(Math.max(1, Math.min(12, +arg || 6)), process.env.LONGO === 'true');
 else if (acao === 'aprovar') aprovar(process.env.TEXTO || '');
 else if (acao === 'tirar') tirar(process.env.EPISODIO || '');
 fs.rmSync(TMP, { recursive: true, force: true });

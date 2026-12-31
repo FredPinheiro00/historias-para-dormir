@@ -84,7 +84,7 @@ function limpaWiki(t){
 async function faixaWiki(titulo,tema){
   faz('busca','Lendo “'+titulo+'” na Wikipédia');
   const[p]=await wq('redirects=1&prop=extracts|info|langlinkscount|pageviews|pageimages&explaintext=1&exsectionformat=wiki&pvipdays=8&piprop=thumbnail|name&pithumbsize=880&titles='+encodeURIComponent(titulo));
-  if(!p||p.missing)return null;const paragrafos=trechos(limpaWiki(p.extract||''));if(paragrafos.join(' ').length<500)return null;
+  if(!p||p.missing)return null;const paragrafos=trechos(limpaWiki(p.extract||''),LONGO?1500:430);if(paragrafos.join(' ').length<(LONGO?5500:500))return null;
   let cred='';if(p.pageimage)try{const[i]=await wq('prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=LicenseShortName|Artist&titles='+encodeURIComponent('Ficheiro:'+p.pageimage));const m=i?.imageinfo?.[0]?.extmetadata;if(m)cred=[semTag(m.Artist?.value).slice(0,90),m.LicenseShortName?.value].filter(Boolean).join(', ')}catch{}
   const v=Object.values(p.pageviews||{}).filter(x=>x!=null).slice(-7).reduce((a,b)=>a+b,0),med=DADOS[titulo]?DADOS[titulo].map((x,i)=>i===1&&x==null?v||null:x):[p.langlinkscount||1,v,p.length,null,null];
   return{wiki:DADOS[titulo]?titulo:p.title,titulo:p.title,url:'https://pt.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_')),tema,tags:[p.title.toLowerCase()],img:cred?p.thumbnail?.source:'',cred,med,paragrafos,motivo:''};
@@ -259,8 +259,10 @@ L: Isso não é difícil, Caio.
 C: Ei!`;
 /* cada episódio começa de um jeito, sorteado sem repetir o anterior */
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
+/* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
+let LONGO=false;const longo=v=>{LONGO=v};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
-const roteiro=(s,fonte,tags)=>`Escreva um episódio curto de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
+const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
 
 QUEM SÃO
 Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio.
@@ -280,7 +282,13 @@ ${tags?'- Você pode pôr no máximo duas vezes <laugh>, espalhadas pela convers
 EXEMPLO DO JEITO (outro assunto, não use o conteúdo):
 ${EXEMPLO}
 
-FORMATO: de 22 a 30 falas, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
+${LONGO?`RITMO DO EPISÓDIO LONGO
+- Escolha de 5 a 7 curiosidades do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro.
+- Uma curiosidade puxa a outra por uma pergunta, uma dúvida ou uma piada do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
+- Dê tempo para cada uma: o Caio estranha, chuta, a Lia explica com uma comparação do dia a dia, e só então seguem.
+- Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
+
+`:''}FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
 ASSUNTO: ${s.titulo}
 TEXTO:
@@ -291,7 +299,7 @@ function leRoteiro(t){
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
 function criticas(f,fonte,s){
-  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
+  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);if(f.length<55||t<620)r.push('curto demais ('+f.length+' falas, '+t+' palavras): escreva de 75 a 95 falas, entre 750 e 950 palavras')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
   if(w.reduce((a,b)=>a+b,0)/w.length>19)r.push('falas longas demais: quase todas com menos de 18 palavras');
   if(w.filter(n=>n<=6).length<4)r.push('faltam reações curtas, de até 6 palavras');
   if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas do Caio');
@@ -299,12 +307,12 @@ function criticas(f,fonte,s){
   if(f.slice(-8).some(x=>/\b(sono|sonolent\w+|bocej\w+|boa noite|cochil\w+|hora de dormir|vou dormir|dorme bem|durma|descans[ae]\w*|fech[ae]\w* os olhos|apag\w+ a luz|bons sonhos|sussurr\w+)\b/i.test(x.t))&&!/\b(sono|dormir|hiberna\w*)\b/i.test(fonte))r.push('o final fala de sono ou descanso: termine como conversa normal, com uma curiosidade ou brincadeira');
   const n=t=>(t.toLowerCase().match(/[\p{L}\d]+/gu)||[]),a=n(fonte),g=new Set();for(let i=0;i+7<=a.length;i++)g.add(a.slice(i,i+7).join(' '));
   let c=0;for(const x of f){const b=n(x.t);for(let i=0;i+7<=b.length;i++)if(g.has(b.slice(i,i+7).join(' '))){c++;break}}
-  if(c>1)r.push(c+' falas copiam frases do texto: conte com palavras de conversa');return r;
+  if(c>(LONGO?3:1))r.push(c+' falas copiam frases do texto: conte com palavras de conversa');return r;
 }
 async function escreveConversa(s,pressa=()=>false){
   etapa(s,1,'Escrevendo a conversa da Lia e do Caio',50);
-  const fonte=(s.paragrafos.join('\n')||s.papo?.map(x=>x.t).join(' ')||'').slice(0,6500),tem=new Set(numeros(fonte+' '+s.titulo));let melhor=null,p=roteiro(s,fonte,!!chave()),erro;
-  for(let i=0;i<2;i++){
+  const fonte=(s.paragrafos.join('\n')||s.papo?.map(x=>x.t).join(' ')||'').slice(0,LONGO?14000:6500),tem=new Set(numeros(fonte+' '+s.titulo));let melhor=null,p=roteiro(s,fonte,!!chave()),erro;
+  for(let i=0;i<(LONGO?3:2);i++){
     let f,g;try{const r=await ia(p,s);f=leRoteiro(r.t);g=r.g}catch(e){erro=e;break}
     if(f.length<8||new Set(f.map(x=>x.q)).size<2){erro={code:'ia',message:'formato inesperado'};p+='\n\nATENÇÃO: responda só com as falas, uma por linha, começando com "L: " ou "C: ".';continue}
     const fora=numeros(f.map(x=>x.t).join(' ')).filter(n=>n.length>1&&!tem.has(n)),r=criticas(f,fonte,s);if(fora.length)r.unshift('estes números não estão no texto, tire: '+fora.join(', '));
