@@ -56,7 +56,7 @@ function app(chave) {
 
 /* segunda leitura: a IA compara a conversa com o artigo e aponta o que não está lá */
 async function confere(X, s, papo) {
-  const t = await X.gemini(`Você confere fatos. Compare a CONVERSA com o ARTIGO. Liste só afirmações factuais da conversa sobre o assunto que contrariam o artigo ou que não aparecem nele. Ignore piadas, opiniões, palpites errados que o outro corrige e conversa entre os dois. Responda só com um JSON: uma lista de frases curtas em português, ou [] se estiver tudo certo.\n\nARTIGO:\n${s.paragrafos.join('\n')}\n\nCONVERSA:\n${papo.map(f => f.q + ': ' + f.t).join('\n')}`, 1);
+  const t = await X.gemini(`Você confere fatos. Compare a CONVERSA com o ARTIGO. Liste só afirmações factuais da conversa sobre o assunto que contrariam o artigo ou que não aparecem nele. Ignore piadas, opiniões, palpites errados que o outro corrige, conversa entre os dois, arredondamentos ("há uns cem anos") e imagens de cena que só descrevem no presente o que o artigo já conta ("tá lá agora, no meio da areia"). Responda só com um JSON: uma lista de frases curtas em português, ou [] se estiver tudo certo.\n\nARTIGO:\n${s.paragrafos.join('\n')}\n\nCONVERSA:\n${papo.map(f => f.q + ': ' + f.t).join('\n')}`, 1);
   const m = t.match(/\[[\s\S]*\]/); if (!m) return ['a conferência automática não respondeu']; try { return JSON.parse(m[0]).map(String).slice(0, 6) } catch { return ['a conferência automática não respondeu'] }
 }
 
@@ -142,23 +142,25 @@ function acalma() {
 }
 /* publica direto; com AUTO=false volta a pedir aprovação */
 const AUTO = process.env.AUTO !== 'false';
+const REGRAVA = (process.env.REGRAVA || '').split(',').map(x => x.trim()).filter(Boolean);
 async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
-  if (AUTO) acalma();
-  const X = app(chave); X.longo(longo); const previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
+  if (AUTO && !REGRAVA.length) acalma();
+  const X = app(chave); X.longo(longo); const LISTA = REGRAVA.length ? 'site/previa/regrava.json' : 'site/previa/lista.json', previa = REGRAVA.length ? { v: 1, episodios: [] } : le(LISTA, { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
-  /* os primeiros episódios, curtos, vão sendo regravados no tamanho novo, um sim e um não */
-  const curtos = longo ? le('site/lista.json', { v: 1, episodios: [] }).episodios.filter(e => ['aurora-polar', 'gobekli-tepe', 'maquina-de-anticitera', 'manuscrito-voynich', 'ornitorrinco'].includes(e.id) && !feitos.has(e.id + '-longo')) : [];
+  /* os que o dono pediu para regravar */
+  const curtos = REGRAVA.map(id => le('site/lista.json', { v: 1, episodios: [] }).episodios.find(e => e.id === id)).filter(Boolean); if (REGRAVA.length) quantos = curtos.length;
   let temas = [], levas = 0;
   /* para antes do limite do GitHub, para dar tempo de guardar o que já gravou */
   let falhas = 0; const fim = Date.now() + 135 * 60e3;
   while (novos.length < quantos && falhas < 3 && X.temCota() && Date.now() < fim) {
     let s = album.shift(), velho = null;
     if (!s) try {
-      if (curtos.length && novos.length % 2 === 0) {
+      if (REGRAVA.length) {
+        if (!curtos.length) break;
         velho = curtos.shift(); s = await X.faixaWiki(velho.wiki, velho.tema);
-        if (!s) { console.log('artigo pequeno demais para 5 minutos, fica o curto:', velho.titulo); feitos.add(velho.id + '-longo'); estado.feitos = [...feitos]; continue }
+        if (!s) { console.log('artigo não abriu:', velho.titulo); falhas++; continue }
         Object.assign(s, { titulo: velho.titulo, wiki: velho.wiki, url: velho.url, tags: velho.tags });
       } else {
         const Q = [...previa.episodios, ...novos]; if (!temas.length && levas++ < 4) temas = await temasCalmos(X, Q);
@@ -166,14 +168,14 @@ async function gravar(quantos, longo) {
       }
     } catch (e) { console.log('busca:', e?.message || e?.code) }
     if (!s) { falhas++; continue }
-    const id = velho ? velho.id + '-longo' : slug(s.wiki); X.ouviu(s.wiki); if (feitos.has(id)) continue;
+    const id = velho ? velho.id.replace(/-(longo|v\d+)$/, '') + '-v' + (1 + +(velho.id.match(/-v(\d+)$/)?.[1] || 1)) : slug(s.wiki); X.ouviu(s.wiki); if (!velho && feitos.has(id)) continue;
     const peso = velho || s.papo?.length ? 0 : pesado(X, s); if (peso > 5) { console.log('pesado demais para dormir:', s.titulo, '(' + peso + ' palavras)'); continue }
-    console.log('•', s.titulo, velho ? '(regravação longa)' : '');
+    console.log('•', s.titulo, velho ? '(regravação)' : '');
     try {
       if (longo) X.tamanho(await medida(X, s));
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
       for (let i = 0; !papo; i++) {
-        const c = await revisa(X, await X.escreveConversa(s)); duvidas = await confere(X, s, c);
+        const c = await revisa(X, await X.escreveConversa(s)); duvidas = await confere(X, s, c); s.corrige = duvidas.length ? { papo: c, pede: duvidas.map(d => 'isto não está no artigo ou está errado, tire ou corrija: ' + d) } : null;
         if (duvidas.length && i < 2) { console.log('  refazendo:', duvidas.join(' | ')); continue }
         /* sem ninguém para conferir depois, só entra o que passou limpo na conferência */
         if (duvidas.length && AUTO) { console.log('  pulei, ainda com dúvida:', duvidas.join(' | ')); break }
@@ -195,9 +197,10 @@ async function gravar(quantos, longo) {
       novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, ritmo: 85, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
-      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); estado.feitos = [...feitos]; salvaEstado(); if (AUTO) publica(id);
+      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava(LISTA, previa); if (REGRAVA.length) continue; estado.feitos = [...feitos]; salvaEstado(); if (AUTO) publica(id);
     } catch (e) { falhas++; console.log('  não deu:', e?.message || e?.code || e) }
   }
+  if (REGRAVA.length) { console.log('Regravados, esperando o dono ouvir:', novos.map(e => e.titulo).join(', ') || 'nenhum'); if (!novos.length) process.exitCode = 1; return }
   salvaEstado();
   const mais = AUTO && novos.length > 0 && total() < META && X.temCota(); if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `mais=${mais}\n`);
   console.log('no ar:', total(), 'de', META, '| cota de hoje:', X.temCota() ? 'ainda tem' : 'acabou', '| continua agora:', mais);

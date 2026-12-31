@@ -316,8 +316,15 @@ ASSUNTO: ${s.titulo}
 TEXTO:
 ${fonte}`;
 const semSinal=t=>t.replace(/<[^<>]{1,20}>/g,' ').replace(/\|[^|]{0,40}\|/g,' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim();
+/* ninguém chama a si mesmo pelo nome: ou a fala é do outro, ou o nome está trocado */
+function acertaNomes(papo){
+  const chama=n=>new RegExp('(^|[,.!?…]\\s*)'+n+'(?=\\s*(?:[,.!?…]|$))','g');
+  papo.forEach((f,i)=>{const eu=f.q==='L'?'Lia':'Caio',o=f.q==='L'?'Caio':'Lia';if(!chama(eu).test(f.t))return;
+    if(i===0&&papo[1]?.q===f.q){f.q=f.q==='L'?'C':'L';return}
+    f.t=f.t.replace(chama(eu),'$1'+o);if(f.g)f.g=f.g.replace(chama(eu),'$1'+o)});return papo;
+}
 function leRoteiro(t){
-  return lerPapo(t.replace(/^\W*(FIO|CENA|POUSO)\W*:.*$/gmi,'').replace(/\*\*|__/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/^\s*(Lia|Caio)\s*(\([^)]*\))?\s*:/gmi,(m,n)=>n[0].toUpperCase()+':')).map(f=>{const g=f.t.replace(/\((?:risos?|ri|rindo)\)/gi,'').trim(),c=semSinal(g);return g===c?{q:f.q,t:c}:{q:f.q,t:c,g}}).filter(f=>f.t);
+  return acertaNomes(lerPapo(t.replace(/^\W*(FIO|CENA|POUSO)\W*:.*$/gmi,'').replace(/\*\*|__/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/^\s*(Lia|Caio)\s*(\([^)]*\))?\s*:/gmi,(m,n)=>n[0].toUpperCase()+':')).map(f=>{const g=f.t.replace(/\((?:risos?|ri|rindo)\)/gi,'').trim(),c=semSinal(g);return g===c?{q:f.q,t:c}:{q:f.q,t:c,g}}).filter(f=>f.t));
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
 const NUMERAL=/(?:\b(?:\d[\d.,]*|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|(?:duz|trez)ent[oa]s|(?:quatro|quinh|seis|sete|oito|nove)(?:c?ent[oa]s)|mil|milhao|milhoes|bilhao|bilhoes)\b(?: e | de |,? )?(?:(?:um|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\b ?)?)+/g;
@@ -347,14 +354,18 @@ function criticas(f,fonte,s){
 }
 async function escreveConversa(s,pressa=()=>false){
   etapa(s,1,'Escrevendo a conversa da Lia e do Caio',50);
-  const fonte=(s.paragrafos.join('\n')||s.papo?.map(x=>x.t).join(' ')||'').slice(0,LONGO?14000:6500),tem=new Set(numeros(fonte+' '+s.titulo));let melhor=null,p=roteiro(s,fonte,!!chave()),erro;
-  for(let i=0;i<(LONGO?3:2);i++){
+  const fonte=(s.paragrafos.join('\n')||s.papo?.map(x=>x.t).join(' ')||'').slice(0,LONGO?14000:6500),tem=new Set(numeros(fonte+' '+s.titulo));let melhor=null,erro;
+  const nota=r=>r.reduce((a,x)=>a+(/pesado|comparou o nome|dá bronca|não pousa|longo demais|números demais|abertura|abriu perguntando/.test(x)?3:1),0);
+  /* em vez de recomeçar do zero, devolve a versão anterior com os pedidos do editor */
+  const refaz=(f,r)=>roteiro(s,fonte,!!chave())+'\n\nVERSÃO ANTERIOR:\n'+f.map(x=>x.q+': '+(x.g||x.t)).join('\n')+'\n\nO EDITOR LEU E PEDIU:\n- '+r.join('\n- ')+'\nReescreva o episódio inteiro atendendo a todos os pedidos, sem perder o que já estava bom e solto.';
+  let p=s.corrige?refaz(s.corrige.papo,s.corrige.pede):roteiro(s,fonte,!!chave());
+  for(let i=0;i<(LONGO?4:2);i++){
     let f,g;try{const r=await ia(p,s);f=leRoteiro(r.t);g=r.g}catch(e){erro=e;break}
     if(f.length<8||new Set(f.map(x=>x.q)).size<2){erro={code:'ia',message:'formato inesperado'};p+='\n\nATENÇÃO: responda só com as falas, uma por linha, começando com "L: " ou "C: ".';continue}
     const fora=numeros(f.map(x=>x.t).join(' ')).filter(n=>n.length>1&&!tem.has(n)),r=criticas(f,fonte,s);if(fora.length)r.unshift('estes números não estão no texto, tire: '+fora.join(', '));
-    if(!fora.length&&(!melhor||r.length<melhor.r)){melhor={f,r:r.length};s.restou=r.slice();if(g)s.g3=1}
+    if(!fora.length&&(!melhor||nota(r)<melhor.r)){melhor={f,r:nota(r)};s.restou=r.slice();if(g)s.g3=1}
     if(!r.length||melhor&&pressa()&&melhor.r<2)break;etapa(s,1,'Reescrevendo para soar mais natural',50);erro={code:'ia',message:r.join('; ')};
-    p=roteiro(s,fonte,!!chave())+'\n\nUMA VERSÃO ANTERIOR FOI RECUSADA:\n- '+r.join('\n- ')+'\nEscreva outra, bem mais solta.';
+p=refaz(f,r);
   }
   if(!melhor)throw erro;return melhor.f;
 }

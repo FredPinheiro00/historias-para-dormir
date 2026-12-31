@@ -6,11 +6,12 @@ on:
     inputs:
       quantos: { description: 'Quantos episódios gravar agora (1 a 12)', default: '6' }
       longo: { description: 'Tamanho conforme o tema, até 5 minutos', type: boolean, default: true }
+      regravar: { description: 'Ou os ids de episódios para regravar sem publicar, separados por vírgula', default: '' }
       tirar: { description: 'Ou o título de um episódio para tirar do ar', default: '' }
   issues: { types: [edited] }
   push: { branches: [main], paths: ['site/**'] }
 permissions: { contents: write, issues: write, pages: write, id-token: write, actions: write }
-concurrency: { group: robo, cancel-in-progress: false }
+concurrency: { group: "${{ inputs.regravar && 'robo-regrava' || 'robo' }}", cancel-in-progress: false }
 jobs:
   trabalho:
     # nas aprovações, só vale o pedido aberto pelo robô e marcado pelo dono
@@ -18,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     environment: { name: github-pages, url: '${{ steps.site.outputs.page_url }}' }
-    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', REGRAVA: '${{ inputs.regravar }}' }
     steps:
       - uses: actions/checkout@v6
         with: { ref: main }
@@ -46,11 +47,11 @@ jobs:
           git add -A site robo/estado.json
           git diff --cached --quiet || { git commit -qm 'Robô: atualiza os episódios'; git pull -q --rebase origin main; git push -q; }
       - uses: actions/upload-pages-artifact@v5
-        if: '!cancelled()'
+        if: "!cancelled() && env.REGRAVA == ''"
         with: { path: site }
       - uses: actions/deploy-pages@v5
         id: site
-        if: '!cancelled()'
+        if: "!cancelled() && env.REGRAVA == ''"
       - name: Pedir aprovação
         if: '!cancelled()'
         run: |
