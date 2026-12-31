@@ -249,13 +249,11 @@ L: Conhece sim. É aquela que passa em fila no jardim, cada uma com um pedacinho
 C: Ah, a que acaba com a roseira da minha mãe!
 L: Essa mesma. Só que ela cria fungo. Tipo fazenda.
 C: Peraí. Formiga fazendeira?
-L: Fazendeira. Corta a folha, leva pra casa, e a folha vira adubo do fungo.
+L: Fazendeira. Ela corta a folha, leva tudo lá pra dentro, mastiga, faz uma pastinha e espalha numa câmara debaixo da terra. Aí nasce um fungo em cima daquilo, branquinho, fofo. É desse fungo que o formigueiro vive.
 C: Então ela nem come a folha?
 L: Nem come! Todo mundo acha que come.
 C: Eu achava também. E quem cuida desse fungo?
-L: Elas mesmas. Limpam a plantação o dia inteiro.
-C: O dia inteiro? Pra não estragar?
-L: É. Se entra um mofo diferente, perde tudo.
+L: Elas mesmas. Tem formiga que passa o dia só limpando a plantação, tirando sujeira, vendo se não entrou outro mofo. Porque se entra um diferente, estraga a horta inteira, e aí falta comida pra todo mundo.
 C: Olha só. Igual horta, tem que ficar de olho.
 L: Bem isso.
 C: E sabe que a rainha leva um pedacinho do fungo quando vai fundar outro formigueiro?
@@ -276,7 +274,8 @@ Caio (C): inteligente, curioso e engraçado. Ouve com atenção, comenta, pergun
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
-- Cada fala traz no máximo UMA informação. A maioria tem de 3 a 18 palavras. Pelo menos seis falas têm menos de 6 palavras.
+- TAMANHO DAS FALAS: varia bastante. ${LONGO?'De 7 a 10 vezes no episódio, a Lia fala mais longamente, de 30 a 60 palavras seguidas, contando uma parte com calma, como quem conta um caso, em frases curtas. No resto, ela fala de 8 a 25 palavras':'Duas ou três vezes a Lia fala de 25 a 40 palavras seguidas'}. As falas do Caio são curtas, de 2 a 18 palavras.
+- O CAIO NÃO ENTRA A CADA FRASE. Ele deixa a Lia terminar a ideia e só então comenta ou pergunta. Quando ela está contando algo mais comprido, ele não interrompe.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
 - A LIA CONDUZ SEMPRE. O Caio nunca assume a história nem explica por várias falas seguidas.
 - AS FALAS DO CAIO VARIAM O TEMPO TODO: uma pergunta sincera, um comentário, um "ah, então é por isso que...", uma lembrança da vida dele, um palpite (que às vezes erra e às vezes acerta), uma reação curta, uma graça. Nunca duas graças seguidas, e a maioria das falas dele não é graça. Dá para sentir que ele está aprendendo e gostando.
@@ -299,7 +298,7 @@ ${LONGO?`RITMO DO EPISÓDIO LONGO
 
 `:''}ANTES DE RESPONDER, releia só as falas do Caio. Se parecerem uma sequência de piadas, troque parte delas por curiosidade e comentário sincero. Se parecerem só perguntas de entrevista, ponha mais comentário e graça.
 
-FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
+FORMATO: de ${LONGO?'50 a 65 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
 ASSUNTO: ${s.titulo}
 TEXTO:
@@ -310,8 +309,8 @@ function leRoteiro(t){
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
 function criticas(f,fonte,s){
-  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);if(f.length<55||t<620)r.push('curto demais ('+f.length+' falas, '+t+' palavras): escreva de 75 a 95 falas, entre 750 e 950 palavras')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
-  if(w.reduce((a,b)=>a+b,0)/w.length>19)r.push('falas longas demais: quase todas com menos de 18 palavras');
+  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);if(f.length<38||t<620)r.push('curto demais ('+f.length+' falas, '+t+' palavras): escreva de 50 a 65 falas, entre 750 e 950 palavras');const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<5)r.push('a Lia quase não desenvolve: ela precisa de pelo menos 7 falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
+  if(w.reduce((a,b)=>a+b,0)/w.length>(LONGO?24:19))r.push('falas longas demais: varie mais, com falas curtas no meio');
   if(w.filter(n=>n<=6).length<4)r.push('faltam reações curtas, de até 6 palavras');
   if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas de quem está ouvindo');
   if(s){const z=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),k=(z(s.titulo+' '+(s.wiki||'')).match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)),ini=z(f.slice(0,3).map(x=>x.t).join(' '));if(k.length&&!k.some(x=>ini.includes(x)))r.push('a abertura não diz qual é o assunto: cite “'+s.titulo+'” na primeira fala e explique o que é até a terceira');if(/\b(assunto|tema|epis[oó]dio) de hoje|\bhoje (a gente|eu|n[oó]s|vamos|[eé] dia)\b/i.test(f.slice(0,3).map(x=>x.t).join(' ')))r.push('a abertura apresenta um programa: comece como amigo puxando papo, sem "hoje"')}
