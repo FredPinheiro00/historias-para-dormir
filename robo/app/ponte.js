@@ -220,7 +220,7 @@ function gravaGemini(fs,s,prio=()=>false){
     etapa(s,2,'Gravando as vozes no Google',90);
     const papo=fs.some(f=>f.q==='C'),n=fs.length;
     /* mesmo tom do começo ao fim: o ouvinte estranha quando a voz tenta dar sono */
-    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, ritmo natural e leve, tranquila':'brasileiro, curioso e atento, conversando com uma amiga num podcast, voz próxima e calma, ritmo natural, sem exagero'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
+    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, ritmo natural e leve, tranquila':'brasileiro, curioso, atento e divertido, conversando com uma amiga num podcast, voz próxima e calma, ritmo natural, sem exagero'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
     const V={L:'Aoede',C:'Puck'},NM={L:'Lia',C:'Caio'};
     const parts=fs.map((f,i)=>({text:f.g||f.t,speech_metadata:{...(papo?{speaker:NM[f.q]}:{}),style:jeito(f.q)}}));
     const speechConfig=papo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:['L','C'].map(q=>({speaker:NM[q],voiceConfig:{prebuiltVoiceConfig:{voiceName:V[q]}}}))}}:{voiceConfig:{prebuiltVoiceConfig:{voiceName:V.L}}};
@@ -257,8 +257,12 @@ L: Elas mesmas. Limpam a plantação o dia inteiro.
 C: O dia inteiro? Pra não estragar?
 L: É. Se entra um mofo diferente, perde tudo.
 C: Olha só. Igual horta, tem que ficar de olho.
-L: Bem isso. Mais organizada que a sua cozinha.
-C: Ah, essa eu aceito.`;
+L: Bem isso.
+C: E sabe que a rainha leva um pedacinho do fungo quando vai fundar outro formigueiro?
+L: Sério? Essa eu não sabia!
+C: Leva na boca. Tipo muda de planta da casa da mãe.
+L: Que coisa linda. Então toda horta dessas veio de outra horta.
+C: Nossa, é verdade. Uma horta que é neta da outra.`;
 /* cada episódio começa de um jeito, sorteado sem repetir o anterior */
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
@@ -267,16 +271,16 @@ let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);
 const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
 
 QUEM SÃO
-Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio. Não sabe tudo, e quando o Caio sabe algo que ela não sabia, fica curiosa de verdade.
-Caio (C): curioso de verdade e tranquilo. É inteligente. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não leu sobre o assunto, mas conhece um pedaço dele, e isso só aparece no meio da conversa. É engraçado sem querer: a graça vem da curiosidade dele, de um palpite sincero que sai errado, de uma pergunta inesperada, de se espantar de verdade. NÃO é piadista: não solta piada pronta nem comentário para fazer rir.
+Lia (L): é quem conta, do começo ao fim. Leu sobre o assunto e está doida para dividir. Fala simples, usa comparações do dia a dia, tem humor seco e às vezes cutuca o Caio.
+Caio (C): inteligente, curioso e engraçado. Ouve com atenção, comenta, pergunta o que ficou com vontade de saber, imagina a cena, repete do jeito dele o que acabou de aprender. É divertido pelo jeito de se espantar e de pensar em voz alta, não por contar piada.
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
 - Cada fala traz no máximo UMA informação. A maioria tem de 3 a 18 palavras. Pelo menos seis falas têm menos de 6 palavras.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
-- QUEM CONTA É SEMPRE A LIA: ela começa, conduz a história e termina com ela na mão.
-- ÀS VEZES O CAIO SABE: ${LONGO?'duas vezes no episódio, em pontos diferentes do meio':'uma vez'}, por umas 3 a 5 falas, a posição muda: o Caio traz algo que a Lia não sabia ou deixou passar, ou liga os pontos antes dela. Ela pergunta, se surpreende sem deboche, e retoma a história a partir dali. Nasce da conversa ("peraí, essa parte eu sei", "não é por causa de...?"), diferente em cada episódio. O que ele conta também tem de estar no texto.
-- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio tem de 4 a 6 momentos engraçados, espalhados':'o Caio tem no máximo 2 momentos engraçados'}. Eles nascem da curiosidade dele sobre o que acabou de ser dito. A maioria das falas dele puxa a conversa para a frente: perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige; de vez em quando é ele quem acerta e ela se enganou.
+- A LIA CONDUZ SEMPRE. O Caio nunca assume a história nem explica por várias falas seguidas.
+- AS FALAS DO CAIO VARIAM O TEMPO TODO: uma pergunta sincera, um comentário, um "ah, então é por isso que...", uma lembrança da vida dele, um palpite (que às vezes erra e às vezes acerta), uma reação curta, uma graça. Nunca duas graças seguidas, e a maioria das falas dele não é graça. Dá para sentir que ele está aprendendo e gostando.
+- DE VEZ EM QUANDO, no meio do que a Lia está contando, o Caio solta, numa fala ou duas, alguma coisa que ela não sabia. Ela se surpreende, gosta, e segue contando a partir dali. É natural e sem aviso, no ponto em que couber. Essa informação também tem de estar no texto.
 - PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
 - PROIBIDO copiar frases do texto ou dividir o artigo em pedaços lidos em voz alta. Conte com outras palavras.
 - ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser.  PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
@@ -289,11 +293,11 @@ ${EXEMPLO}
 
 ${LONGO?`RITMO DO EPISÓDIO LONGO
 - Escolha de 5 a 7 curiosidades do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro.
-- Uma curiosidade puxa a outra por uma pergunta ou uma dúvida de quem está ouvindo, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
-- Dê tempo para cada uma: quem ouve estranha, chuta, quem sabe explica com uma comparação do dia a dia, e só então seguem.
+- Uma curiosidade puxa a outra por uma pergunta, um comentário ou uma dúvida do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
+- Dê tempo para cada uma: o Caio reage, pergunta ou comenta, a Lia explica com uma comparação do dia a dia, e só então seguem.
 - Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
 
-`:''}ANTES DE RESPONDER, releia só as falas do Caio. Onde ele só fez graça, sem perguntar nem entender nada, troque por uma curiosidade sincera. Confira também se a Lia conta quase tudo e se o Caio, em algum momento, soube algo que ela não sabia.
+`:''}ANTES DE RESPONDER, releia só as falas do Caio. Se parecerem uma sequência de piadas, troque parte delas por curiosidade e comentário sincero. Se parecerem só perguntas de entrevista, ponha mais comentário e graça.
 
 FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
