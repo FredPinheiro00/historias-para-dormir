@@ -82,6 +82,8 @@ APROVE temas leves, curiosos e tranquilos: natureza, céu, mar, lugares, invenç
 RECUSE qualquer tema cujo centro seja: morte, crime, guerra, violência, tortura, escravidão, preconceito; doença, cirurgia, deformação do corpo; acidente ou desastre; sexo; drogas; política atual, ideologia ou briga religiosa; terror, fantasma ou coisa que dê medo ou nojo; sofrimento de uma pessoa ou de um bicho; crise, dívida, prazo ou preocupação com o futuro.
 RECUSE cultura pop e gente famosa: disco, música, banda, cantor, filme, série, novela, jogo de videogame, personagem, celebridade, atleta, time, marca. A exceção é arte antiga ou um objeto com história curiosa.
 RECUSE também o que é amplo ou seco demais para virar conversa gostosa: países, estados, cidades comuns, empresas, edições de campeonatos, conceitos de manual.
+RECUSE aves e também bichos e plantas comuns, sem nada de extraordinário. Um bicho só passa se tiver uma história que qualquer pessoa contaria para um amigo (como o tardígrado, que sobrevive no espaço, ou o ornitorrinco). Nome científico em latim, recuse, a não ser que o bicho seja mesmo espantoso.
+PERGUNTA QUE DECIDE: alguém diria "sério? me conta mais"? Se não, recuse.
 Se o título não diz nada para uma pessoa comum e você não sabe o que é, recuse. Na dúvida, recuse.
 
 TÍTULOS:
