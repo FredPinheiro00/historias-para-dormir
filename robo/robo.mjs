@@ -27,14 +27,14 @@ function app(chave) {
     const r = await fetch(url, { method: metodo, headers: h, body: corpo || undefined, signal: AbortSignal.timeout(300e3) });
     return { st: r.status, txt: await r.text() };
   };
-  /* a gravação longa pode levar mais de 5 minutos para responder, e o fetch do Node desiste antes */
+  /* texto e gravação longos podem levar mais de 5 minutos para responder, e o fetch do Node desiste antes */
   const pedeSom = process.env.ROBO_TESTE ? pede : (metodo, url, cab, corpo) => new Promise((ok, no) => {
     const q = https.request(url, { method: metodo, headers: { ...JSON.parse(cab), 'user-agent': UA, 'content-length': Buffer.byteLength(corpo) }, timeout: 900e3 }, r => { const b = []; r.on('data', x => b.push(x)); r.on('end', () => ok({ st: r.statusCode, txt: Buffer.concat(b).toString() })); r.on('error', no) });
     q.on('timeout', () => q.destroy(Error('demorou mais de 15 minutos'))); q.on('error', no); q.end(corpo);
   });
   const som = o => { if (o && typeof o === 'object') { if (typeof o.data === 'string' && o.data.length > 1000) return o.data; for (const v of Object.values(o)) { const x = som(v); if (x) return x } } return null };
   const Android = {
-    http(id, m, u, h, b) { pede(m, u, h, b).then(r => responde(id, r.st, r.txt), e => responde(id, 0, String(e?.message || e))) },
+    http(id, m, u, h, b) { (m === 'POST' && u.startsWith('https://generativelanguage.googleapis.com/') ? pedeSom : pede)(m, u, h || '{}', b || '').then(r => responde(id, r.st, r.txt), e => responde(id, 0, String(e?.message || e))) },
     grava(id, u, h, b, nome) {
       pedeSom('POST', u, h, b).then(r => {
         if (r.st !== 200) return responde(id, r.st, r.txt.slice(0, 600));
@@ -78,8 +78,9 @@ async function gravar(quantos, longo) {
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
   if (!album.length || quantos > album.length) await X.montaCatalogo();
-  let falhas = 0;
-  while (novos.length < quantos && falhas < 3 && X.temCota()) {
+  /* para antes do limite do GitHub, para dar tempo de guardar o que já gravou */
+  let falhas = 0; const fim = Date.now() + 135 * 60e3;
+  while (novos.length < quantos && falhas < 3 && X.temCota() && Date.now() < fim) {
     let s = album.shift();
     if (!s) try { [s] = await X.buscaWiki({ S: { w: {} }, Q: [...previa.episodios, ...novos], quantos: 1 }) } catch (e) { console.log('busca:', e?.message || e?.code) }
     if (!s) { falhas++; continue }
