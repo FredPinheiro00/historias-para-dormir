@@ -16,7 +16,7 @@ h2{font:400 21px/1.2 Georgia,serif;margin:0}audio{width:100%;margin-top:8px}smal
 </head>
 <body><main>
 <h1>Histórias para dormir</h1><p id="sub">Conversas curtas sobre curiosidades da Wikipédia.</p>
-<section id="app" hidden><h2>Aplicativo para Android</h2><a class="b" href="https://github.com/FredPinheiro00/historias-para-dormir/releases/latest/download/Historias-para-dormir.apk">Baixar o aplicativo</a><small id="av"></small>
+<section id="app" hidden><h2>Aplicativo para Android</h2><a class="b" href="https://fredpinheiro00.github.io/historias-para-dormir/app/Historias-para-dormir.apk">Baixar o aplicativo</a><small id="av"></small>
 <details><summary>Como instalar</summary><ol><li>Toque em Baixar e abra o arquivo quando terminar.</li><li>O celular avisa que o aplicativo não veio da loja. Permita a instalação pelo navegador e volte.</li><li>Toque em Instalar.</li><li>Na primeira história, toque em Permitir, para ela não parar quando a tela apagar.</li></ol><small>Precisa de Android 7 ou mais novo. Para atualizar, baixe de novo e instale por cima: nada se perde. No iPhone, ouça por esta página.</small></details></section>
 <section id="l"></section>
 <footer>Lia e Caio são vozes sintéticas. As conversas são escritas por IA com base na Wikipédia (CC BY-SA 4.0) e podem ter erros. O aplicativo inclui o <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a> (GPL 3.0) e a voz Piper cadu.</footer>
@@ -24,7 +24,7 @@ h2{font:400 21px/1.2 Georgia,serif;margin:0}audio{width:100%;margin-top:8px}smal
 <script type="module">
 const q=new URLSearchParams(location.search),so=q.get('previa'),base=so!==null?'previa/':'',$=(t,x={})=>Object.assign(document.createElement(t),x),l=document.getElementById('l'),sub=document.getElementById('sub');
 if(so!==null){sub.textContent='Prévia para aprovação. Ainda não está no aplicativo.';document.head.append($('meta',{name:'robots',content:'noindex'}))}
-if(so===null)try{const a=await(await fetch('app.json',{cache:'no-cache'})).json();document.getElementById('av').textContent='Versão '+a.versao+', 21 MB. '+(a.novidade||'');document.getElementById('app').hidden=false}catch{}
+if(so===null)try{const a=await(await fetch('app.json',{cache:'no-cache'})).json();document.getElementById('av').textContent='Versão '+a.versao+', 21 MB. '+(a.novidade||'');document.querySelector('#app a.b').href+='?v='+a.codigo;document.getElementById('app').hidden=false}catch{}
 try{
   const d=await(await fetch(base+'lista.json',{cache:'no-cache'})).json(),e=d.episodios.filter(e=>!so||e.id===so);
   if(!e.length)sub.textContent=so!==null?'Este episódio já foi publicado ou descartado.':'Os primeiros episódios chegam em breve.';
