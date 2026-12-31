@@ -1,7 +1,7 @@
 name: Robô dos episódios
 on:
   schedule:
-    - cron: '23 9 * * *' # 6h23 em Brasília, depois que a cota do Google renova
+    - cron: '23 0,9,12,15,18,21 * * *' # a partir das 6h23 em Brasília, a cada três horas: a cota do Google se recupera aos poucos
   workflow_dispatch:
     inputs:
       quantos: { description: 'Quantos episódios gravar agora (1 a 12)', default: '6' }
