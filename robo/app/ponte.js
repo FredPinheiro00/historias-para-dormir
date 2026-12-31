@@ -267,14 +267,16 @@ let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);
 const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
 
 QUEM SÃO
-Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio.
-Caio (C): curioso de verdade e tranquilo. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não sabe nada do assunto antes. É engraçado sem querer: a graça vem da curiosidade dele, de um palpite sincero que sai errado, de uma pergunta inesperada, de se espantar de verdade. NÃO é piadista: não solta piada pronta nem comentário para fazer rir.
+Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio. Não sabe tudo, e quando o Caio sabe algo que ela não sabia, fica curiosa de verdade.
+Caio (C): curioso de verdade e tranquilo. É inteligente. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não leu sobre o assunto, mas conhece um pedaço dele, e isso só aparece no meio da conversa. É engraçado sem querer: a graça vem da curiosidade dele, de um palpite sincero que sai errado, de uma pergunta inesperada, de se espantar de verdade. NÃO é piadista: não solta piada pronta nem comentário para fazer rir.
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
 - Cada fala traz no máximo UMA informação. A maioria tem de 3 a 18 palavras. Pelo menos seis falas têm menos de 6 palavras.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
-- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio tem de 4 a 6 momentos engraçados, espalhados':'o Caio tem no máximo 2 momentos engraçados'}. Eles nascem da curiosidade dele sobre o que acabou de ser dito. A maioria das falas dele puxa a conversa para a frente: perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige.
+- QUEM CONTA É SEMPRE A LIA: ela começa, conduz a história e termina com ela na mão.
+- ÀS VEZES O CAIO SABE: ${LONGO?'duas vezes no episódio, em pontos diferentes do meio':'uma vez'}, por umas 3 a 5 falas, a posição muda: o Caio traz algo que a Lia não sabia ou deixou passar, ou liga os pontos antes dela. Ela pergunta, se surpreende sem deboche, e retoma a história a partir dali. Nasce da conversa ("peraí, essa parte eu sei", "não é por causa de...?"), diferente em cada episódio. O que ele conta também tem de estar no texto.
+- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio tem de 4 a 6 momentos engraçados, espalhados':'o Caio tem no máximo 2 momentos engraçados'}. Eles nascem da curiosidade dele sobre o que acabou de ser dito. A maioria das falas dele puxa a conversa para a frente: perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige; de vez em quando é ele quem acerta e ela se enganou.
 - PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
 - PROIBIDO copiar frases do texto ou dividir o artigo em pedaços lidos em voz alta. Conte com outras palavras.
 - ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser.  PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
@@ -287,11 +289,11 @@ ${EXEMPLO}
 
 ${LONGO?`RITMO DO EPISÓDIO LONGO
 - Escolha de 5 a 7 curiosidades do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro.
-- Uma curiosidade puxa a outra por uma pergunta ou uma dúvida do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
-- Dê tempo para cada uma: o Caio estranha, chuta, a Lia explica com uma comparação do dia a dia, e só então seguem.
+- Uma curiosidade puxa a outra por uma pergunta ou uma dúvida de quem está ouvindo, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
+- Dê tempo para cada uma: quem ouve estranha, chuta, quem sabe explica com uma comparação do dia a dia, e só então seguem.
 - Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
 
-`:''}ANTES DE RESPONDER, releia só as falas do Caio. Onde ele só fez graça, sem perguntar nem entender nada, troque por uma curiosidade sincera.
+`:''}ANTES DE RESPONDER, releia só as falas do Caio. Onde ele só fez graça, sem perguntar nem entender nada, troque por uma curiosidade sincera. Confira também se a Lia conta quase tudo e se o Caio, em algum momento, soube algo que ela não sabia.
 
 FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
@@ -307,7 +309,7 @@ function criticas(f,fonte,s){
   const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);if(f.length<55||t<620)r.push('curto demais ('+f.length+' falas, '+t+' palavras): escreva de 75 a 95 falas, entre 750 e 950 palavras')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
   if(w.reduce((a,b)=>a+b,0)/w.length>19)r.push('falas longas demais: quase todas com menos de 18 palavras');
   if(w.filter(n=>n<=6).length<4)r.push('faltam reações curtas, de até 6 palavras');
-  if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas do Caio');
+  if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas de quem está ouvindo');
   if(s){const z=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),k=(z(s.titulo+' '+(s.wiki||'')).match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)),ini=z(f.slice(0,3).map(x=>x.t).join(' '));if(k.length&&!k.some(x=>ini.includes(x)))r.push('a abertura não diz qual é o assunto: cite “'+s.titulo+'” na primeira fala e explique o que é até a terceira');if(/\b(assunto|tema|epis[oó]dio) de hoje|\bhoje (a gente|eu|n[oó]s|vamos|[eé] dia)\b/i.test(f.slice(0,3).map(x=>x.t).join(' ')))r.push('a abertura apresenta um programa: comece como amigo puxando papo, sem "hoje"')}
   if(f.slice(-8).some(x=>/\b(sono|sonolent\w+|bocej\w+|boa noite|cochil\w+|hora de dormir|vou dormir|dorme bem|durma|descans[ae]\w*|fech[ae]\w* os olhos|apag\w+ a luz|bons sonhos|sussurr\w+)\b/i.test(x.t))&&!/\b(sono|dormir|hiberna\w*)\b/i.test(fonte))r.push('o final fala de sono ou descanso: termine como conversa normal, com uma curiosidade ou brincadeira');
   const n=t=>(t.toLowerCase().match(/[\p{L}\d]+/gu)||[]),a=n(fonte),g=new Set();for(let i=0;i+7<=a.length;i++)g.add(a.slice(i,i+7).join(' '));
