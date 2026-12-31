@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
+import { garanteFoto } from './foto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..'), p = (...a) => path.join(RAIZ, ...a);
 const le = (f, d) => { try { return JSON.parse(fs.readFileSync(p(f), 'utf8')) } catch { return d } };
@@ -162,7 +163,7 @@ const REGRAVA = (process.env.REGRAVA || '').split(',').map(x => x.trim()).filter
 async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
   if (AUTO && !REGRAVA.length) acalma();
-  const X = app(chave); X.longo(longo); const LISTA = REGRAVA.length ? 'site/previa/regrava.json' : 'site/previa/lista.json', previa = REGRAVA.length ? { v: 1, episodios: [] } : le(LISTA, { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
+  const X = app(chave); X.longo(longo); if (AUTO && !REGRAVA.length) await semFoto(X); const LISTA = REGRAVA.length ? 'site/previa/regrava.json' : 'site/previa/lista.json', previa = REGRAVA.length ? { v: 1, episodios: [] } : le(LISTA, { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
   /* só espera quem ainda tem o áudio na prévia; os publicados já saíram de lá */
   previa.episodios = previa.episodios.filter(e => fs.existsSync(p('site/previa', e.audio)));
   const esperando = AUTO ? 0 : previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
@@ -215,7 +216,7 @@ async function gravar(quantos, longo) {
       const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.3;
       console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
       if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
-      let img; if (velho?.img && fs.existsSync(p('site', velho.img))) { const f = p('site/previa/capas', id + '.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(p('site', velho.img), f); s.cred = velho.cred; img = true } else img = await capa(s, id);
+      let img; if (velho?.img && fs.existsSync(p('site', velho.img))) { const f = p('site/previa/capas', id + '.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(p('site', velho.img), f); s.cred = velho.cred; img = true } else { img = await capa(s, id); if (!img) { s.cred = await garanteFoto(s.wiki, p('site/previa/capas', id + '.jpg'), cena(X)); img = true } }
       novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, ritmo: 85, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
@@ -232,6 +233,17 @@ async function gravar(quantos, longo) {
   fs.writeFileSync(path.join(process.env.RUNNER_TEMP || TMP, 'aprovar.md'), 'Ouça e marque a caixinha. Só o que você marcar em **Publicar** vai para o aplicativo.\n\n' + novos.map(e =>
     `### ${limpa(e.titulo)}\n[▶ Ouvir](${ENDERECO}?previa=${e.id}) · ${Math.floor(e.seg / 60)} min ${e.seg % 60} s · [Wikipédia](${e.url})\n${e.troca ? '\nEntra no lugar da versão curta.\n' : ''}${e.duvidas.length ? '\n⚠️ Vale conferir: ' + e.duvidas.map(limpa).join('; ') + '\n' : ''}\n- [ ] Publicar <!-- pub:${e.id} -->\n- [ ] Descartar <!-- fora:${e.id} -->\n`).join('\n'));
   console.log('Prontos para aprovar:', novos.map(e => e.titulo).join(', '));
+}
+
+/* o que desenhar quando não existe foto livre do assunto */
+const cena = X => async wiki => (await X.gemini(`Descreva em inglês, em até 15 palavras, uma cena simples e concreta que represente "${wiki}" numa ilustração calma. Só a descrição, sem aspas.`, 1)).trim().split('\n')[0].slice(0, 160);
+/* os que já estão no ar sem imagem ganham uma */
+async function semFoto(X) {
+  const falta = le('site/lista.json', { v: 1, episodios: [] }).episodios.filter(e => !e.img || !fs.existsSync(p('site', e.img)));
+  for (const e of falta) try {
+    console.log('sem foto:', e.titulo); const img = 'capas/' + e.id + '.jpg'; fs.mkdirSync(p('site/capas'), { recursive: true }); const cred = await garanteFoto(e.wiki, p('site', img), cena(X));
+    const lista = le('site/lista.json', { v: 1, episodios: [] }), x = lista.episodios.find(y => y.id === e.id); if (x) { x.img = img; x.cred = cred; lista.atualizado = new Date().toISOString(); grava('site/lista.json', lista) }
+  } catch (x) { console.log('  não consegui:', x?.message) }
 }
 
 /* a coleção: até aqui o robô grava o quanto a cota deixar; depois, cada episódio novo tira o mais antigo */
