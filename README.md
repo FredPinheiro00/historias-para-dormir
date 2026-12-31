@@ -8,7 +8,7 @@ Podcasts de 2 a 5 minutos sobre curiosidades da Wikipédia. Lia e Caio são voze
 
 1. Todo dia, às 6h23, o robô sorteia temas, escreve as conversas, confere com o artigo e grava as vozes.
 2. Antes de gravar, a IA descarta temas pesados e compara a conversa com o artigo. Se sobrar dúvida, o tema é pulado.
-3. O episódio pronto entra sozinho em `site/lista.json`, que o aplicativo lê. A coleção vai até 60: depois disso, cada novo tira o mais antigo.
+3. O episódio pronto entra sozinho em `site/lista.json`, que o aplicativo lê. A coleção vai até 200: depois disso, cada novo tira o mais antigo.
 
 ## Para o dono
 
