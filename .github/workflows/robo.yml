@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       quantos: { description: 'Quantos episódios gravar agora (1 a 12)', default: '6' }
-      longo: { description: 'Episódios longos, de uns 5 minutos', type: boolean, default: true }
+      longo: { description: 'Tamanho conforme o tema, até 5 minutos', type: boolean, default: true }
       tirar: { description: 'Ou o título de um episódio para tirar do ar', default: '' }
   issues: { types: [edited] }
   push: { branches: [main], paths: ['site/**'] }

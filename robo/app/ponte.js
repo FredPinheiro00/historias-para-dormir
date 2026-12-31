@@ -84,7 +84,7 @@ function limpaWiki(t){
 async function faixaWiki(titulo,tema){
   faz('busca','Lendo “'+titulo+'” na Wikipédia');
   const[p]=await wq('redirects=1&prop=extracts|info|langlinkscount|pageviews|pageimages&explaintext=1&exsectionformat=wiki&pvipdays=8&piprop=thumbnail|name&pithumbsize=880&titles='+encodeURIComponent(titulo));
-  if(!p||p.missing)return null;const paragrafos=trechos(limpaWiki(p.extract||''),LONGO?1500:430);if(paragrafos.join(' ').length<(LONGO?5500:500))return null;
+  if(!p||p.missing)return null;const paragrafos=trechos(limpaWiki(p.extract||''),LONGO?1500:430);if(paragrafos.join(' ').length<(LONGO?2500:500))return null;
   let cred='';if(p.pageimage)try{const[i]=await wq('prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=LicenseShortName|Artist&titles='+encodeURIComponent('Ficheiro:'+p.pageimage));const m=i?.imageinfo?.[0]?.extmetadata;if(m)cred=[semTag(m.Artist?.value).slice(0,90),m.LicenseShortName?.value].filter(Boolean).join(', ')}catch{}
   const v=Object.values(p.pageviews||{}).filter(x=>x!=null).slice(-7).reduce((a,b)=>a+b,0),med=DADOS[titulo]?DADOS[titulo].map((x,i)=>i===1&&x==null?v||null:x):[p.langlinkscount||1,v,p.length,null,null];
   return{wiki:DADOS[titulo]?titulo:p.title,titulo:p.title,url:'https://pt.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_')),tema,tags:[p.title.toLowerCase()],img:cred?p.thumbnail?.source:'',cred,med,paragrafos,motivo:''};
@@ -265,8 +265,11 @@ C: Nossa, é verdade. Uma horta que é neta da outra.`;
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
 let LONGO=false;const longo=v=>{LONGO=v};
+/* o tamanho acompanha o tema; as vozes falam umas 2,6 palavras por segundo, e o teto é 5 minutos */
+const TAMANHOS={P:{min:'2 minutos',falas:[20,28],pal:[290,380],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[32,42],pal:[460,560],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[44,56],pal:[620,730],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
+let TAM=TAMANHOS.G;const tamanho=k=>{TAM=TAMANHOS[k]||TAMANHOS.M};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
-const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
+const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns '+TAM.min:'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
 
 QUEM SÃO
 Lia (L): é quem conta, do começo ao fim. Leu sobre o assunto e está doida para dividir. Fala simples, usa comparações do dia a dia, tem humor seco e às vezes cutuca o Caio.
@@ -274,7 +277,7 @@ Caio (C): inteligente, curioso e engraçado. Ouve com atenção, comenta, pergun
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
-- TAMANHO DAS FALAS: varia bastante. ${LONGO?'De 7 a 10 vezes no episódio, a Lia fala mais longamente, de 30 a 60 palavras seguidas, contando uma parte com calma, como quem conta um caso, em frases curtas. No resto, ela fala de 8 a 25 palavras':'Duas ou três vezes a Lia fala de 25 a 40 palavras seguidas'}. As falas do Caio são curtas, de 2 a 18 palavras.
+- TAMANHO DAS FALAS: varia bastante. ${LONGO?TAM.lia+' no episódio, a Lia fala mais longamente, de 30 a 60 palavras seguidas, contando uma parte com calma, como quem conta um caso, em frases curtas. No resto, ela fala de 8 a 25 palavras':'Duas ou três vezes a Lia fala de 25 a 40 palavras seguidas'}. As falas do Caio são curtas, de 2 a 18 palavras.
 - O CAIO NÃO ENTRA A CADA FRASE. Ele deixa a Lia terminar a ideia e só então comenta ou pergunta. Quando ela está contando algo mais comprido, ele não interrompe.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
 - A LIA CONDUZ SEMPRE. O Caio nunca assume a história nem explica por várias falas seguidas.
@@ -291,14 +294,14 @@ EXEMPLO DO JEITO (outro assunto, não use o conteúdo):
 ${EXEMPLO}
 
 ${LONGO?`RITMO DO EPISÓDIO LONGO
-- Escolha de 5 a 7 curiosidades do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro.
+- Escolha ${TAM.cur} do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro nem estique assunto: quando a parte boa acabou, acabou.
 - Uma curiosidade puxa a outra por uma pergunta, um comentário ou uma dúvida do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
 - Dê tempo para cada uma: o Caio reage, pergunta ou comenta, a Lia explica com uma comparação do dia a dia, e só então seguem.
 - Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
 
 `:''}ANTES DE RESPONDER, releia só as falas do Caio. Se parecerem uma sequência de piadas, troque parte delas por curiosidade e comentário sincero. Se parecerem só perguntas de entrevista, ponha mais comentário e graça.
 
-FORMATO: de ${LONGO?'50 a 65 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
+FORMATO: de ${LONGO?TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras no total. Nunca passe de '+TAM.pal[1]:'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
 ASSUNTO: ${s.titulo}
 TEXTO:
@@ -309,7 +312,7 @@ function leRoteiro(t){
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
 function criticas(f,fonte,s){
-  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);if(f.length<38||t<620)r.push('curto demais ('+f.length+' falas, '+t+' palavras): escreva de 50 a 65 falas, entre 750 e 950 palavras');const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<5)r.push('a Lia quase não desenvolve: ela precisa de pelo menos 7 falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
+  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);const pede='escreva de '+TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras';if(f.length<TAM.falas[0]*.75||t<TAM.pal[0]*.88)r.push('curto demais ('+f.length+' falas, '+t+' palavras): '+pede);if(t>TAM.pal[1]*1.07)r.push('longo demais ('+t+' palavras): '+pede);const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<TAM.lg)r.push('a Lia quase não desenvolve: ela precisa de pelo menos '+(TAM.lg+1)+' falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
   if(w.reduce((a,b)=>a+b,0)/w.length>(LONGO?24:19))r.push('falas longas demais: varie mais, com falas curtas no meio');
   if(w.filter(n=>n<=6).length<4)r.push('faltam reações curtas, de até 6 palavras');
   if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas de quem está ouvindo');

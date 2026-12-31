@@ -50,7 +50,7 @@ function app(chave) {
   class DOMParser { parseFromString(h) { return { body: { textContent: h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/g, ' ') } } } }
   ctx = vm.createContext({ window: { Android }, localStorage, DOMParser, setTimeout, clearTimeout, URL, addEventListener() { }, console: { log: console.log, warn: (...a) => console.log('  !', ...a), error: console.error } });
   const fonte = ['faixas', 'papo', 'ponte'].map(f => fs.readFileSync(p('robo/app', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo,garanteLeva,sorteia,faixaWiki,PESADO};', ctx);
+  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo,garanteLeva,sorteia,faixaWiki,PESADO,tamanho};', ctx);
   return ctx.X;
 }
 
@@ -85,6 +85,23 @@ Responda só com um JSON: a lista dos números aprovados, do mais gostoso para o
 /* segunda peneira, no texto do artigo: assunto pesado que o título não mostra */
 const pesado = (X, s) => (s.paragrafos.join(' ').match(new RegExp(X.PESADO.source + '|\\b(mort[eo]s? (por|em|de)|matou|matar|cadáver|sangue|escraviz|violência|abuso|epidemia|bombarde)', 'gi')) || []).length;
 
+/* quanto assunto bom o artigo rende: P uns 2 minutos, M uns 3 e meio, G até 5 */
+async function medida(X, s) {
+  const n = s.paragrafos.join(' ').length; let k = n < 4500 ? 'P' : n < 8500 ? 'M' : 'G', por = 'pelo tamanho do artigo';
+  try {
+    const t = await X.gemini(`Um podcast leve vai contar o artigo abaixo para quem está na cama. Quanto assunto REALMENTE curioso ele rende, sem esticar?
+P = pouca coisa, 3 curiosidades boas, 2 minutos.
+M = rende bem, 4 ou 5 curiosidades boas, 3 minutos e meio.
+G = muito rico e variado, 6 ou mais curiosidades diferentes entre si, até 5 minutos. Reserve G para poucos temas.
+Na dúvida entre dois, escolha o menor. Responda só com a letra.
+
+ARTIGO: ${s.wiki}
+${s.paragrafos.join('\n').slice(0, 12000)}`, 1);
+    const m = t.trim().match(/^\W*([PMG])\b/); if (m) { k = m[1] === 'G' && n < 4500 ? 'M' : m[1]; por = 'pela IA' }
+  } catch (e) { console.log('  medida:', e?.message || e?.code) }
+  console.log('   tamanho', k, por); return k;
+}
+
 const LIVRE = /\bCC\b|domínio público|public domain|\bPD\b|GFDL|FAL|livre/i;
 async function capa(s, id) {
   const f = p('site/previa/capas', id + '.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -105,7 +122,7 @@ async function gravar(quantos, longo) {
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
   /* os primeiros episódios, curtos, vão sendo regravados no tamanho novo, um sim e um não */
-  const curtos = longo ? le('site/lista.json', { v: 1, episodios: [] }).episodios.filter(e => e.seg < 150 && !feitos.has(e.id + '-longo')) : [];
+  const curtos = longo ? le('site/lista.json', { v: 1, episodios: [] }).episodios.filter(e => ['aurora-polar', 'gobekli-tepe', 'maquina-de-anticitera', 'manuscrito-voynich', 'ornitorrinco'].includes(e.id) && !feitos.has(e.id + '-longo')) : [];
   let temas = [], levas = 0;
   /* para antes do limite do GitHub, para dar tempo de guardar o que já gravou */
   let falhas = 0; const fim = Date.now() + 135 * 60e3;
@@ -126,6 +143,7 @@ async function gravar(quantos, longo) {
     const peso = velho || s.papo?.length ? 0 : pesado(X, s); if (peso > 5) { console.log('pesado demais para dormir:', s.titulo, '(' + peso + ' palavras)'); continue }
     console.log('•', s.titulo, velho ? '(regravação longa)' : '');
     try {
+      if (longo) X.tamanho(await medida(X, s));
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
       for (let i = 0; !papo; i++) {
         const c = papo || await X.escreveConversa(s); duvidas = await confere(X, s, c);
@@ -137,7 +155,10 @@ async function gravar(quantos, longo) {
       if (!papo) continue;
       const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
       ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', '-b:a', '64k', mp3);
-      const seg = Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
+      const mede = () => Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
+      let seg = mede();
+      /* teto de 5 minutos: um tiquinho a mais se resolve acelerando de leve, sem mudar o tom */
+      if (seg > 300) { const t = mp3 + '.t.mp3'; ff('-i', mp3, '-af', 'atempo=' + Math.min(1.08, seg / 298).toFixed(3), '-b:a', '64k', t); fs.renameSync(t, mp3); console.log('   passou de 5 min:', seg, 's'); seg = mede() }
       const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.7;
       console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
       if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
