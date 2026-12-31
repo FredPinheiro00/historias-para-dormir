@@ -268,13 +268,13 @@ const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'
 
 QUEM SÃO
 Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio.
-Caio (C): curioso de verdade e tranquilo. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não sabe nada do assunto antes. NÃO é humorista: não faz piada para preencher espaço.
+Caio (C): curioso de verdade e tranquilo. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não sabe nada do assunto antes. É engraçado sem querer: a graça vem da curiosidade dele, de um palpite sincero que sai errado, de uma pergunta inesperada, de se espantar de verdade. NÃO é piadista: não solta piada pronta nem comentário para fazer rir.
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
 - Cada fala traz no máximo UMA informação. A maioria tem de 3 a 18 palavras. Pelo menos seis falas têm menos de 6 palavras.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
-- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio faz de 3 a 5 brincadeiras, com pelo menos dez falas entre uma e outra':'o Caio faz no máximo 2 brincadeiras'}. Só quando nascem do que acabou de ser dito. As outras falas dele são perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige.
+- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio tem de 4 a 6 momentos engraçados, espalhados':'o Caio tem no máximo 2 momentos engraçados'}. Eles nascem da curiosidade dele sobre o que acabou de ser dito. A maioria das falas dele puxa a conversa para a frente: perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige.
 - PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
 - PROIBIDO copiar frases do texto ou dividir o artigo em pedaços lidos em voz alta. Conte com outras palavras.
 - ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser.  PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
@@ -291,7 +291,7 @@ ${LONGO?`RITMO DO EPISÓDIO LONGO
 - Dê tempo para cada uma: o Caio estranha, chuta, a Lia explica com uma comparação do dia a dia, e só então seguem.
 - Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
 
-`:''}ANTES DE RESPONDER, releia só as falas do Caio. Se passar da conta de brincadeiras, troque as que sobram por perguntas sinceras.
+`:''}ANTES DE RESPONDER, releia só as falas do Caio. Onde ele só fez graça, sem perguntar nem entender nada, troque por uma curiosidade sincera.
 
 FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
