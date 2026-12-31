@@ -265,8 +265,8 @@ C: Nossa, é verdade. Uma horta que é neta da outra.`;
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
 let LONGO=false;const longo=v=>{LONGO=v};
-/* o tamanho acompanha o tema; as vozes falam umas 2,6 palavras por segundo, e o teto é 5 minutos */
-const TAMANHOS={P:{min:'2 minutos',falas:[20,28],pal:[290,380],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[32,42],pal:[460,560],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[44,56],pal:[590,690],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
+/* o tamanho acompanha o tema; as vozes falam umas 2,6 palavras por segundo e o aplicativo toca a 85%; o teto é 5 minutos já nesse ritmo */
+const TAMANHOS={P:{min:'2 minutos',falas:[18,26],pal:[250,320],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[28,36],pal:[390,470],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[38,48],pal:[510,590],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
 let TAM=TAMANHOS.G;const tamanho=k=>{TAM=TAMANHOS[k]||TAMANHOS.M};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
 const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns '+TAM.min:'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.

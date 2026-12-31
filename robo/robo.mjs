@@ -154,13 +154,13 @@ async function gravar(quantos, longo) {
       }
       if (!papo) continue;
       /* texto que não caberia em 5 minutos nem é gravado */
-      if (longo && papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) > 745) { console.log('  pulei, texto longo demais para 5 minutos'); continue }
+      if (longo && papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) > 635) { console.log('  pulei, texto longo demais para 5 minutos'); continue }
       const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
       ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', '-b:a', '64k', mp3);
       const mede = () => Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
       let seg = mede();
-      /* teto de 5 minutos: um tiquinho a mais se resolve acelerando no máximo 4%, sem mudar o tom */
-      if (seg > 300) { const t = mp3 + '.t.mp3'; ff('-i', mp3, '-af', 'atempo=' + Math.min(1.04, seg / 298).toFixed(3), '-b:a', '64k', t); fs.renameSync(t, mp3); console.log('   passou de 5 min:', seg, 's'); seg = mede() }
+      /* teto de 5 minutos no ritmo de 85% do aplicativo, que são 255 s de gravação: um tiquinho a mais se resolve acelerando no máximo 4%, sem mudar o tom */
+      if (seg > 255) { const t = mp3 + '.t.mp3'; ff('-i', mp3, '-af', 'atempo=' + Math.min(1.04, seg / 254).toFixed(3), '-b:a', '64k', t); fs.renameSync(t, mp3); console.log('   passou de 5 min:', seg, 's'); seg = mede() }
       const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.7;
       console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
       if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
