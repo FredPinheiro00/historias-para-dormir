@@ -220,7 +220,7 @@ function gravaGemini(fs,s,prio=()=>false){
     etapa(s,2,'Gravando as vozes no Google',90);
     const papo=fs.some(f=>f.q==='C'),n=fs.length;
     /* mesmo tom do começo ao fim: o ouvinte estranha quando a voz tenta dar sono */
-    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, ritmo natural e leve, tranquila':'brasileiro, curioso e bem-humorado, conversando com uma amiga num podcast, voz próxima, ritmo natural e leve, tranquilo'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
+    const jeito=q=>papo?(q==='L'?'brasileira, conversando com um amigo num podcast, voz próxima e calorosa, ritmo natural e leve, tranquila':'brasileiro, curioso e atento, conversando com uma amiga num podcast, voz próxima e calma, ritmo natural, sem exagero'):'brasileira, contando uma história, voz calma e próxima, ritmo natural';
     const V={L:'Aoede',C:'Puck'},NM={L:'Lia',C:'Caio'};
     const parts=fs.map((f,i)=>({text:f.g||f.t,speech_metadata:{...(papo?{speaker:NM[f.q]}:{}),style:jeito(f.q)}}));
     const speechConfig=papo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:['L','C'].map(q=>({speaker:NM[q],voiceConfig:{prebuiltVoiceConfig:{voiceName:V[q]}}}))}}:{voiceConfig:{prebuiltVoiceConfig:{voiceName:V.L}}};
@@ -252,11 +252,13 @@ C: Peraí. Formiga fazendeira?
 L: Fazendeira. Corta a folha, leva pra casa, e a folha vira adubo do fungo.
 C: Então ela nem come a folha?
 L: Nem come! Todo mundo acha que come.
-C: Eu achava. Passei a vida julgando errado a formiga.
-L: E tem mais. Elas limpam a plantação o dia inteiro.
-C: Mais organizada que a minha cozinha.
-L: Isso não é difícil, Caio.
-C: Ei!`;
+C: Eu achava também. E quem cuida desse fungo?
+L: Elas mesmas. Limpam a plantação o dia inteiro.
+C: O dia inteiro? Pra não estragar?
+L: É. Se entra um mofo diferente, perde tudo.
+C: Olha só. Igual horta, tem que ficar de olho.
+L: Bem isso. Mais organizada que a sua cozinha.
+C: Ah, essa eu aceito.`;
 /* cada episódio começa de um jeito, sorteado sem repetir o anterior */
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
@@ -266,17 +268,18 @@ const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns 5 minutos':'
 
 QUEM SÃO
 Lia (L): leu sobre o assunto e está doida para contar. Fala simples, usa comparações do dia a dia, tem humor seco e cutuca o Caio.
-Caio (C): curioso e brincalhão. Interrompe, duvida, chuta errado, entende e resume do jeito dele. Não sabe nada do assunto antes.
+Caio (C): curioso de verdade e tranquilo. Presta atenção no que a Lia conta, pergunta o que qualquer pessoa perguntaria, imagina a cena, liga com alguma coisa simples da vida e às vezes entende errado. Não sabe nada do assunto antes. NÃO é humorista: não faz piada para preencher espaço.
 
 COMO CONVERSAM
 - Uma fala puxa a outra. Quem ouve reage ao que acabou de ser dito antes de seguir.
 - Cada fala traz no máximo UMA informação. A maioria tem de 3 a 18 palavras. Pelo menos seis falas têm menos de 6 palavras.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
-- Eles se provocam com carinho pelo menos três vezes. Caio erra um palpite e Lia corrige.
+- HUMOR NA MEDIDA: ${LONGO?'no episódio inteiro, o Caio faz de 3 a 5 brincadeiras, com pelo menos dez falas entre uma e outra':'o Caio faz no máximo 2 brincadeiras'}. Só quando nascem do que acabou de ser dito. As outras falas dele são perguntas sinceras ("mas como descobriram isso?"), reações simples ("nossa, não sabia"), ou ele juntando as ideias ("então ela seca e depois volta?"). Lia pode cutucar o Caio uma ou duas vezes, com carinho. Caio erra um palpite e Lia corrige.
+- PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
 - PROIBIDO copiar frases do texto ou dividir o artigo em pedaços lidos em voz alta. Conte com outras palavras.
-- ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser. Só depois venham as brincadeiras. PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
+- ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser.  PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
 - Todo fato, nome e número sobre o assunto tem de estar no texto. As brincadeiras são só entre eles dois.
-- O tom é o mesmo do começo ao fim: leve, próximo e bem-humorado, sem gritaria nem euforia. O final é conversa normal, com o mesmo ritmo. PROIBIDO falar em sono, dormir, descansar, bocejar, fechar os olhos, apagar a luz ou respirar fundo como convite a quem ouve, e PROIBIDO deixar os dois sonolentos, sussurrando ou devaneando.
+- O tom é o mesmo do começo ao fim: leve e próximo, sem gritaria nem euforia. O final é conversa normal, com o mesmo ritmo. PROIBIDO falar em sono, dormir, descansar, bocejar, fechar os olhos, apagar a luz ou respirar fundo como convite a quem ouve, e PROIBIDO deixar os dois sonolentos, sussurrando ou devaneando.
 - Nada de suspense, susto, morte violenta ou alarme. Termine com uma última curiosidade ou uma brincadeira entre os dois, sem moral, sem frase poética e sem despedida.
 ${tags?'- Você pode pôr no máximo duas vezes <laugh>, espalhadas pela conversa, e até quatro reações curtas de quem ouve entre barras dentro da fala do outro, assim: "ela corta a folha |aham| e leva pra casa".\n':''}
 EXEMPLO DO JEITO (outro assunto, não use o conteúdo):
@@ -284,11 +287,13 @@ ${EXEMPLO}
 
 ${LONGO?`RITMO DO EPISÓDIO LONGO
 - Escolha de 5 a 7 curiosidades do texto, as mais surpreendentes, e conte uma de cada vez. Não tente cobrir o artigo inteiro.
-- Uma curiosidade puxa a outra por uma pergunta, uma dúvida ou uma piada do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
+- Uma curiosidade puxa a outra por uma pergunta ou uma dúvida do Caio, como em conversa de verdade. PROIBIDO "outra curiosidade é", "próximo ponto", "e tem mais" repetido ou qualquer jeito de lista.
 - Dê tempo para cada uma: o Caio estranha, chuta, a Lia explica com uma comparação do dia a dia, e só então seguem.
 - Uma brincadeira do começo pode voltar mais tarde, uma vez só. Não repita piada, bordão nem informação.
 
-`:''}FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
+`:''}ANTES DE RESPONDER, releia só as falas do Caio. Se passar da conta de brincadeiras, troque as que sobram por perguntas sinceras.
+
+FORMATO: de ${LONGO?'75 a 95 falas, entre 750 e 950 palavras no total':'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
 
 ASSUNTO: ${s.titulo}
 TEXTO:
