@@ -50,7 +50,7 @@ function app(chave) {
   class DOMParser { parseFromString(h) { return { body: { textContent: h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/g, ' ') } } } }
   ctx = vm.createContext({ window: { Android }, localStorage, DOMParser, setTimeout, clearTimeout, URL, addEventListener() { }, console: { log: console.log, warn: (...a) => console.log('  !', ...a), error: console.error } });
   const fonte = ['faixas', 'papo', 'ponte'].map(f => fs.readFileSync(p('robo/app', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo};', ctx);
+  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo,garanteLeva,sorteia,faixaWiki,PESADO};', ctx);
   return ctx.X;
 }
 
@@ -59,6 +59,31 @@ async function confere(X, s, papo) {
   const t = await X.gemini(`Você confere fatos. Compare a CONVERSA com o ARTIGO. Liste só afirmações factuais da conversa sobre o assunto que contrariam o artigo ou que não aparecem nele. Ignore piadas, opiniões, palpites errados que o outro corrige e conversa entre os dois. Responda só com um JSON: uma lista de frases curtas em português, ou [] se estiver tudo certo.\n\nARTIGO:\n${s.paragrafos.join('\n')}\n\nCONVERSA:\n${papo.map(f => f.q + ': ' + f.t).join('\n')}`, 1);
   const m = t.match(/\[[\s\S]*\]/); if (!m) return ['a conferência automática não respondeu']; try { return JSON.parse(m[0]).map(String).slice(0, 6) } catch { return ['a conferência automática não respondeu'] }
 }
+
+/* porteiro: só passa tema que combina com a hora de dormir. A IA lê uma leva de títulos de uma vez; se ela não responder, ficam as palavras proibidas */
+async function temasCalmos(X, Q) {
+  await X.montaCatalogo(); await X.garanteLeva(Q);
+  const c = X.sorteia(Q, { w: {} }, 40, Q.at(-1)?.tema).map(x => [x[0], x[1]]); if (!c.length) return [];
+  try {
+    const t = await X.gemini(`Você escolhe os temas de um podcast brasileiro para ouvir na cama, pegando no sono. Duas pessoas amigas conversam uns 5 minutos sobre um artigo da Wikipédia.
+
+APROVE temas leves, curiosos e tranquilos: natureza, céu, mar, lugares, invenções, línguas, arte, comida, costumes, mistérios sem medo.
+RECUSE qualquer tema cujo centro seja: morte, crime, guerra, violência, tortura, escravidão, preconceito; doença, cirurgia, deformação do corpo; acidente ou desastre; sexo; drogas; política atual, ideologia ou briga religiosa; terror, fantasma ou coisa que dê medo ou nojo; sofrimento de uma pessoa ou de um bicho; crise, dívida, prazo ou preocupação com o futuro.
+RECUSE também o que é amplo ou seco demais para virar conversa gostosa: países, estados, cidades comuns, empresas, edições de campeonatos, conceitos de manual.
+Na dúvida, recuse.
+
+TÍTULOS:
+${c.map((x, i) => i + 1 + '. ' + x[0]).join('\n')}
+
+Responda só com um JSON: a lista dos números aprovados, do mais gostoso para o menos.`, 1);
+    const l = JSON.parse(t.match(/\[[\d\s,]*\]/)[0]).map(n => c[n - 1]).filter(Boolean), ok = [...new Set(l)];
+    const fora = c.filter(x => !ok.includes(x)); for (const x of fora) X.ouviu(x[0]);
+    console.log('temas aprovados:', ok.map(x => x[0]).join(', ') || 'nenhum'); console.log('temas recusados:', fora.map(x => x[0]).join(', ') || 'nenhum');
+    return ok;
+  } catch (e) { console.log('porteiro não respondeu, usando só a lista de palavras:', e?.message || e?.code); return c }
+}
+/* segunda peneira, no texto do artigo: assunto pesado que o título não mostra */
+const pesado = (X, s) => (s.paragrafos.join(' ').match(new RegExp(X.PESADO.source + '|\\b(mort[eo]s? (por|em|de)|matou|matar|cadáver|sangue|escraviz|violência|abuso|epidemia|bombarde)', 'gi')) || []).length;
 
 const LIVRE = /\bCC\b|domínio público|public domain|\bPD\b|GFDL|FAL|livre/i;
 async function capa(s, id) {
@@ -77,15 +102,27 @@ async function gravar(quantos, longo) {
   const X = app(chave); X.longo(longo); const previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
   const esperando = previa.episodios.length; if (esperando >= 30) { console.log('::notice::Já há 30 episódios esperando aprovação.'); return }
   const album = longo ? [] : X.ALBUM.filter(a => !feitos.has(slug(a.wiki)));
-  if (!album.length || quantos > album.length) await X.montaCatalogo();
+  /* os primeiros episódios, curtos, vão sendo regravados no tamanho novo, um sim e um não */
+  const curtos = longo ? le('site/lista.json', { v: 1, episodios: [] }).episodios.filter(e => e.seg < 150 && !feitos.has(e.id + '-longo')) : [];
+  let temas = [], levas = 0;
   /* para antes do limite do GitHub, para dar tempo de guardar o que já gravou */
   let falhas = 0; const fim = Date.now() + 135 * 60e3;
   while (novos.length < quantos && falhas < 3 && X.temCota() && Date.now() < fim) {
-    let s = album.shift();
-    if (!s) try { [s] = await X.buscaWiki({ S: { w: {} }, Q: [...previa.episodios, ...novos], quantos: 1 }) } catch (e) { console.log('busca:', e?.message || e?.code) }
+    let s = album.shift(), velho = null;
+    if (!s) try {
+      if (curtos.length && novos.length % 2 === 0) {
+        velho = curtos.shift(); s = await X.faixaWiki(velho.wiki, velho.tema);
+        if (!s) { console.log('artigo pequeno demais para 5 minutos, fica o curto:', velho.titulo); feitos.add(velho.id + '-longo'); estado.feitos = [...feitos]; continue }
+        Object.assign(s, { titulo: velho.titulo, wiki: velho.wiki, url: velho.url, tags: velho.tags });
+      } else {
+        const Q = [...previa.episodios, ...novos]; if (!temas.length && levas++ < 4) temas = await temasCalmos(X, Q);
+        const t = temas.shift(); if (t) { s = await X.faixaWiki(t[0], t[1]); if (!s) { X.ouviu(t[0]); continue } }
+      }
+    } catch (e) { console.log('busca:', e?.message || e?.code) }
     if (!s) { falhas++; continue }
-    const id = slug(s.wiki); X.ouviu(s.wiki); if (feitos.has(id)) continue;
-    console.log('•', s.titulo);
+    const id = velho ? velho.id + '-longo' : slug(s.wiki); X.ouviu(s.wiki); if (feitos.has(id)) continue;
+    const peso = velho || s.papo?.length ? 0 : pesado(X, s); if (peso > 5) { console.log('pesado demais para dormir:', s.titulo, '(' + peso + ' palavras)'); continue }
+    console.log('•', s.titulo, velho ? '(regravação longa)' : '');
     try {
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
       for (let i = 0; !papo || i < 1; i++) {
@@ -99,8 +136,8 @@ async function gravar(quantos, longo) {
       const palavras = papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0), previsto = palavras / 2.7;
       console.log('  ', papo.length, 'falas,', palavras, 'palavras,', seg, 's');
       if (seg < 20 || !process.env.ROBO_TESTE && (seg < previsto * .6 || seg > previsto * 1.8)) throw Error('duração estranha: ' + seg + ' s, esperava uns ' + Math.round(previsto) + ' s');
-      const img = await capa(s, id);
-      novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas });
+      let img; if (velho?.img && fs.existsSync(p('site', velho.img))) { const f = p('site/previa/capas', id + '.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(p('site', velho.img), f); s.cred = velho.cred; img = true } else img = await capa(s, id);
+      novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
       previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); estado.feitos = [...feitos]; salvaEstado();
@@ -110,7 +147,7 @@ async function gravar(quantos, longo) {
   if (!novos.length) { console.log('::notice::Nenhum episódio novo desta vez.'); if (falhas) process.exitCode = 1; return }
   const limpa = t => String(t).replace(/[<>\[\]`*_|\n]/g, ' ').replace(/@/g, '').trim();
   fs.writeFileSync(path.join(process.env.RUNNER_TEMP || TMP, 'aprovar.md'), 'Ouça e marque a caixinha. Só o que você marcar em **Publicar** vai para o aplicativo.\n\n' + novos.map(e =>
-    `### ${limpa(e.titulo)}\n[▶ Ouvir](${ENDERECO}?previa=${e.id}) · ${Math.floor(e.seg / 60)} min ${e.seg % 60} s · [Wikipédia](${e.url})\n${e.duvidas.length ? '\n⚠️ Vale conferir: ' + e.duvidas.map(limpa).join('; ') + '\n' : ''}\n- [ ] Publicar <!-- pub:${e.id} -->\n- [ ] Descartar <!-- fora:${e.id} -->\n`).join('\n'));
+    `### ${limpa(e.titulo)}\n[▶ Ouvir](${ENDERECO}?previa=${e.id}) · ${Math.floor(e.seg / 60)} min ${e.seg % 60} s · [Wikipédia](${e.url})\n${e.troca ? '\nEntra no lugar da versão curta.\n' : ''}${e.duvidas.length ? '\n⚠️ Vale conferir: ' + e.duvidas.map(limpa).join('; ') + '\n' : ''}\n- [ ] Publicar <!-- pub:${e.id} -->\n- [ ] Descartar <!-- fora:${e.id} -->\n`).join('\n'));
   console.log('Prontos para aprovar:', novos.map(e => e.titulo).join(', '));
 }
 
@@ -123,7 +160,9 @@ function aprovar(texto) {
     if (!pub.has(e.id) && !fora.has(e.id)) return true;
     const vai = !fora.has(e.id);
     for (const f of [e.audio, e.img].filter(Boolean)) { const de = p('site/previa', f), para = p('site', f); if (vai) { fs.mkdirSync(path.dirname(para), { recursive: true }); fs.renameSync(de, para) } else fs.rmSync(de, { force: true }) }
-    if (vai) { const { duvidas, ...x } = e; lista.episodios = [{ ...x, quando: new Date().toISOString() }, ...lista.episodios.filter(y => y.id !== e.id)]; feito.pub.push(e.titulo) } else feito.fora.push(e.titulo);
+    if (vai) { const { duvidas, troca, ...x } = e;
+      const velho = troca && lista.episodios.find(y => y.id === troca); if (velho) { for (const f of [velho.audio, velho.img].filter(Boolean)) fs.rmSync(p('site', f), { force: true }); lista.episodios = lista.episodios.filter(y => y !== velho) }
+      lista.episodios = [{ ...x, quando: new Date().toISOString() }, ...lista.episodios.filter(y => y.id !== e.id)]; feito.pub.push(e.titulo) } else feito.fora.push(e.titulo);
     return false;
   });
   previa.atualizado = lista.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); grava('site/lista.json', lista);
