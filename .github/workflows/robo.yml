@@ -9,7 +9,7 @@ on:
       tirar: { description: 'Ou o título de um episódio para tirar do ar', default: '' }
   issues: { types: [edited] }
   push: { branches: [main], paths: ['site/**'] }
-permissions: { contents: write, issues: write, pages: write, id-token: write }
+permissions: { contents: write, issues: write, pages: write, id-token: write, actions: write }
 concurrency: { group: robo, cancel-in-progress: false }
 jobs:
   trabalho:
@@ -60,3 +60,6 @@ jobs:
         if: github.event_name == 'issues' && steps.aprovar.outputs.falta == '0'
         env: { NUMERO: '${{ github.event.issue.number }}' }
         run: gh issue close "$NUMERO" --comment 'Tudo decidido. O que você marcou em Publicar já está no ar.'
+      - name: Continuar até completar a coleção
+        if: "!cancelled() && steps.gravar.outputs.mais == 'true'"
+        run: gh workflow run robo.yml -f quantos=6 -f longo=true

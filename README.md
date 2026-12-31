@@ -7,8 +7,8 @@ Podcasts de uns 5 minutos sobre curiosidades da Wikipédia. Lia e Caio são voze
 ## Como funciona
 
 1. Todo dia, às 6h23, o robô sorteia temas, escreve as conversas, confere com o artigo e grava as vozes.
-2. Ele abre um pedido na aba **Issues** com os episódios novos.
-3. O dono ouve e marca **Publicar** ou **Descartar**. Só o que for marcado em Publicar vai para `site/lista.json`, que o aplicativo lê.
+2. Antes de gravar, a IA descarta temas pesados e compara a conversa com o artigo. Se sobrar dúvida, o tema é pulado.
+3. O episódio pronto entra sozinho em `site/lista.json`, que o aplicativo lê. A coleção vai até 60: depois disso, cada novo tira o mais antigo.
 
 ## Para o dono
 

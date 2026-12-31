@@ -1,4 +1,4 @@
-/* Robô: sorteia temas, escreve a conversa, grava as vozes e deixa cada episódio esperando aprovação.
+/* Robô: sorteia temas, escreve a conversa, grava as vozes, confere e publica.
    Usa o mesmo código do aplicativo (robo/app), para a conversa sair igual. */
 import vm from 'node:vm';
 import fs from 'node:fs';
@@ -97,6 +97,8 @@ async function capa(s, id) {
   } catch (e) { console.log('  sem imagem:', e.message.split('\n')[0]); return false }
 }
 
+/* publica direto; com AUTO=false volta a pedir aprovação */
+const AUTO = process.env.AUTO !== 'false';
 async function gravar(quantos, longo) {
   const chave = process.env.GEMINI_API_KEY; if (!chave) { console.log('::notice::Falta a chave do Google. Veja o passo a passo no README.'); return }
   const X = app(chave); X.longo(longo); const previa = le('site/previa/lista.json', { v: 1, episodios: [] }), feitos = new Set(estado.feitos), novos = [];
@@ -125,11 +127,14 @@ async function gravar(quantos, longo) {
     console.log('•', s.titulo, velho ? '(regravação longa)' : '');
     try {
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
-      for (let i = 0; !papo || i < 1; i++) {
+      for (let i = 0; !papo; i++) {
         const c = papo || await X.escreveConversa(s); duvidas = await confere(X, s, c);
-        if (!s.papo?.length && duvidas.length && i < 1) { console.log('  refazendo:', duvidas.join(' | ')); continue }
+        if (duvidas.length && i < 2) { console.log('  refazendo:', duvidas.join(' | ')); continue }
+        /* sem ninguém para conferir depois, só entra o que passou limpo na conferência */
+        if (duvidas.length && AUTO) { console.log('  pulei, ainda com dúvida:', duvidas.join(' | ')); break }
         papo = c;
       }
+      if (!papo) continue;
       const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
       ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', '-b:a', '64k', mp3);
       const seg = Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
@@ -140,15 +145,28 @@ async function gravar(quantos, longo) {
       novos.push({ id, titulo: s.titulo, wiki: s.wiki, url: s.url, tema: s.tema, tags: s.tags || [], img: img ? 'capas/' + id + '.jpg' : '', cred: img ? s.cred : '', audio: 'episodios/' + id + '.mp3', seg, papo: papo.map(f => ({ q: f.q, t: f.t })), quando: new Date().toISOString(), duvidas, ...(velho ? { troca: velho.id } : {}) });
       feitos.add(id); falhas = 0;
       /* grava a cada episódio, para não perder nada se parar no meio */
-      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); estado.feitos = [...feitos]; salvaEstado();
+      previa.episodios.push(novos.at(-1)); previa.atualizado = new Date().toISOString(); grava('site/previa/lista.json', previa); estado.feitos = [...feitos]; salvaEstado(); if (AUTO) publica(id);
     } catch (e) { falhas++; console.log('  não deu:', e?.message || e?.code || e) }
   }
   salvaEstado();
+  const mais = AUTO && novos.length > 0 && total() < META && X.temCota(); if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `mais=${mais}\n`);
+  console.log('no ar:', total(), 'de', META, '| cota de hoje:', X.temCota() ? 'ainda tem' : 'acabou', '| continua agora:', mais);
   if (!novos.length) { console.log('::notice::Nenhum episódio novo desta vez.'); if (falhas) process.exitCode = 1; return }
+  if (AUTO) { console.log('Publicados:', novos.map(e => e.titulo).join(', ')); return }
   const limpa = t => String(t).replace(/[<>\[\]`*_|\n]/g, ' ').replace(/@/g, '').trim();
   fs.writeFileSync(path.join(process.env.RUNNER_TEMP || TMP, 'aprovar.md'), 'Ouça e marque a caixinha. Só o que você marcar em **Publicar** vai para o aplicativo.\n\n' + novos.map(e =>
     `### ${limpa(e.titulo)}\n[▶ Ouvir](${ENDERECO}?previa=${e.id}) · ${Math.floor(e.seg / 60)} min ${e.seg % 60} s · [Wikipédia](${e.url})\n${e.troca ? '\nEntra no lugar da versão curta.\n' : ''}${e.duvidas.length ? '\n⚠️ Vale conferir: ' + e.duvidas.map(limpa).join('; ') + '\n' : ''}\n- [ ] Publicar <!-- pub:${e.id} -->\n- [ ] Descartar <!-- fora:${e.id} -->\n`).join('\n'));
   console.log('Prontos para aprovar:', novos.map(e => e.titulo).join(', '));
+}
+
+/* a coleção: até aqui o robô grava o quanto a cota deixar; depois, cada episódio novo tira o mais antigo */
+const META = 60;
+const total = () => le('site/lista.json', { v: 1, episodios: [] }).episodios.length;
+function publica(id) {
+  aprovar(`- [x] Publicar <!-- pub:${id} -->`);
+  const lista = le('site/lista.json', { v: 1, episodios: [] }), sai = lista.episodios.slice(META); if (!sai.length) return;
+  for (const e of sai) { for (const f of [e.audio, e.img].filter(Boolean)) fs.rmSync(p('site', f), { force: true }); console.log('saiu para dar lugar:', e.titulo) }
+  lista.episodios = lista.episodios.slice(0, META); grava('site/lista.json', lista);
 }
 
 /* lê as caixinhas marcadas no pedido de aprovação */
