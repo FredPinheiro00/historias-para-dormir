@@ -70,17 +70,19 @@ async function revisa(X, papo) {
   } catch (e) { console.log('   sem revisão:', e?.message || e?.code); return papo }
 }
 
-/* porteiro: só passa tema que combina com a hora de dormir. A IA lê uma leva de títulos de uma vez; se ela não responder, ficam as palavras proibidas */
+/* porteiro: só passa tema que combina com a hora de dormir. A IA lê uma leva de títulos de uma vez; se ela não responder, nada é gravado dessa leva */
+const NADA_A_VER = /\((?:[^)]*\b)?(álbum|canção|single|EP|filme|série|minissérie|telenovela|novela|programa|reality|jogo|banda|cantora?|atriz|ator|rapper|futebolista|jogadora?|clube|empresa|revista|personagem|mangá|anime|quadrinhos|político|partido)[^)]*\)|\b(temporada|campeonato|discografia|videografia|copa do mundo|eleiç)/i;
 async function temasCalmos(X, Q) {
   await X.montaCatalogo(); await X.garanteLeva(Q);
-  const c = X.sorteia(Q, { w: {} }, 40, Q.at(-1)?.tema).map(x => [x[0], x[1]]); if (!c.length) return [];
+  const c = X.sorteia(Q, { w: {} }, 40, Q.at(-1)?.tema).map(x => [x[0], x[1]]).filter(x => !NADA_A_VER.test(x[0]) || (X.ouviu(x[0]), false)); if (!c.length) return [];
   try {
     const t = await X.gemini(`Você escolhe os temas de um podcast brasileiro para ouvir na cama, pegando no sono. Duas pessoas amigas conversam uns 5 minutos sobre um artigo da Wikipédia.
 
 APROVE temas leves, curiosos e tranquilos: natureza, céu, mar, lugares, invenções, línguas, arte, comida, costumes, mistérios sem medo.
 RECUSE qualquer tema cujo centro seja: morte, crime, guerra, violência, tortura, escravidão, preconceito; doença, cirurgia, deformação do corpo; acidente ou desastre; sexo; drogas; política atual, ideologia ou briga religiosa; terror, fantasma ou coisa que dê medo ou nojo; sofrimento de uma pessoa ou de um bicho; crise, dívida, prazo ou preocupação com o futuro.
+RECUSE cultura pop e gente famosa: disco, música, banda, cantor, filme, série, novela, jogo de videogame, personagem, celebridade, atleta, time, marca. A exceção é arte antiga ou um objeto com história curiosa.
 RECUSE também o que é amplo ou seco demais para virar conversa gostosa: países, estados, cidades comuns, empresas, edições de campeonatos, conceitos de manual.
-Na dúvida, recuse.
+Se o título não diz nada para uma pessoa comum e você não sabe o que é, recuse. Na dúvida, recuse.
 
 TÍTULOS:
 ${c.map((x, i) => i + 1 + '. ' + x[0]).join('\n')}
@@ -90,7 +92,7 @@ Responda só com um JSON: a lista dos números aprovados, do mais gostoso para o
     const fora = c.filter(x => !ok.includes(x)); for (const x of fora) X.ouviu(x[0]);
     console.log('temas aprovados:', ok.map(x => x[0]).join(', ') || 'nenhum'); console.log('temas recusados:', fora.map(x => x[0]).join(', ') || 'nenhum');
     return ok;
-  } catch (e) { console.log('porteiro não respondeu, usando só a lista de palavras:', e?.message || e?.code); return c }
+  } catch (e) { console.log('porteiro não respondeu, nada passa:', e?.message || e?.code); return [] }
 }
 /* segunda peneira, no texto do artigo: assunto pesado que o título não mostra */
 const pesado = (X, s) => (s.paragrafos.join(' ').match(new RegExp(X.PESADO.source + '|\\b(mort[eo]s? (por|em|de)|matou|matar|cadáver|sangue|escraviz|violência|abuso|epidemia|bombarde)', 'gi')) || []).length;
