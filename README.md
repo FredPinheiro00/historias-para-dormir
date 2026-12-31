@@ -1,4 +1,4 @@
-# Histórias para dormir
+# Papo de travesseiro
 
 Podcasts de 2 a 5 minutos sobre curiosidades da Wikipédia. Lia e Caio são vozes sintéticas, e as conversas são escritas por IA com base em artigos da Wikipédia (CC BY-SA 4.0). Podem ter erros.
 
