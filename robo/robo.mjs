@@ -235,7 +235,7 @@ async function gravar(quantos, longo) {
 }
 
 /* a coleção: até aqui o robô grava o quanto a cota deixar; depois, cada episódio novo tira o mais antigo */
-const META = 60;
+const META = 200;
 const total = () => le('site/lista.json', { v: 1, episodios: [] }).episodios.length;
 function publica(id) {
   aprovar(`- [x] Publicar <!-- pub:${id} -->`);
