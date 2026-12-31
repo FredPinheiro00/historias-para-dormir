@@ -266,7 +266,7 @@ const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, voc�
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
 let LONGO=false;const longo=v=>{LONGO=v};
 /* o tamanho acompanha o tema; as vozes falam umas 2,6 palavras por segundo, e o teto é 5 minutos */
-const TAMANHOS={P:{min:'2 minutos',falas:[20,28],pal:[290,380],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[32,42],pal:[460,560],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[44,56],pal:[620,730],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
+const TAMANHOS={P:{min:'2 minutos',falas:[20,28],pal:[290,380],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[32,42],pal:[460,560],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[44,56],pal:[590,690],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
 let TAM=TAMANHOS.G;const tamanho=k=>{TAM=TAMANHOS[k]||TAMANHOS.M};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
 const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns '+TAM.min:'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
@@ -312,7 +312,7 @@ function leRoteiro(t){
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
 function criticas(f,fonte,s){
-  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);const pede='escreva de '+TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras';if(f.length<TAM.falas[0]*.75||t<TAM.pal[0]*.88)r.push('curto demais ('+f.length+' falas, '+t+' palavras): '+pede);if(t>TAM.pal[1]*1.07)r.push('longo demais ('+t+' palavras): '+pede);const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<TAM.lg)r.push('a Lia quase não desenvolve: ela precisa de pelo menos '+(TAM.lg+1)+' falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
+  const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);const pede='escreva de '+TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras';if(f.length<TAM.falas[0]*.75||t<TAM.pal[0]*.88)r.push('curto demais ('+f.length+' falas, '+t+' palavras): '+pede);if(t>TAM.pal[1]*1.05)r.push('longo demais ('+t+' palavras): '+pede);const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<TAM.lg)r.push('a Lia quase não desenvolve: ela precisa de pelo menos '+(TAM.lg+1)+' falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
   if(w.reduce((a,b)=>a+b,0)/w.length>(LONGO?24:19))r.push('falas longas demais: varie mais, com falas curtas no meio');
   if(w.filter(n=>n<=6).length<4)r.push('faltam reações curtas, de até 6 palavras');
   if(f.filter(x=>/\?/.test(x.t)).length<4)r.push('faltam perguntas de quem está ouvindo');
