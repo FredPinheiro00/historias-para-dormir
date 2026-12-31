@@ -260,19 +260,20 @@ C: E sabe que a rainha leva um pedacinho do fungo quando vai fundar outro formig
 L: Sério? Essa eu não sabia!
 C: Leva na boca. Tipo muda de planta da casa da mãe.
 L: Que coisa linda. Então toda horta dessas veio de outra horta.
-C: Nossa, é verdade. Uma horta que é neta da outra.`;
+C: Nossa, é verdade. Uma horta que é neta da outra.
+L: E tá lá agora, embaixo da terra, no escurinho, com um monte delas cuidando.`;
 /* cada episódio começa de um jeito, sorteado sem repetir o anterior */
 const PUXA=['Lia pergunta se o Caio já ouviu falar disso (algo como "Caio, você já ouviu falar de...?")','Lia conta que estava vendo ou lendo sobre isso e ficou com aquilo na cabeça (algo como "Olha, eu estava vendo uma coisa sobre...")','Caio diz que viu esse nome em algum lugar e pergunta para a Lia o que é','Lia lembra de repente e muda de assunto (algo como "Ah, deixa eu te contar, você conhece...?")','Caio conta que esbarrou nisso e não entendeu nada (algo como "Lia, me explica uma coisa, o que é...?")','Lia pergunta o que vem na cabeça do Caio quando ela fala esse nome','Lia diz que descobriu uma coisa sobre isso e que precisava contar para alguém'];
 /* episódio longo: uns 5 minutos. O robô liga; o padrão é o curto */
 let LONGO=false;const longo=v=>{LONGO=v};
 /* o tamanho acompanha o tema; as vozes ficam em umas 2,17 palavras por segundo; o teto é 5 minutos */
-const TAMANHOS={P:{min:'2 minutos',falas:[18,26],pal:[250,320],cur:'3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[28,36],pal:[390,470],cur:'4 ou 5 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[38,48],pal:[510,590],cur:'5 a 7 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
+const TAMANHOS={P:{min:'2 minutos',falas:[18,26],pal:[250,320],cur:'2 ou 3 curiosidades',lia:'De 3 a 4 vezes',lg:2},M:{min:'3 minutos e meio',falas:[28,36],pal:[390,470],cur:'3 ou 4 curiosidades',lia:'De 5 a 6 vezes',lg:3},G:{min:'4 minutos e meio',falas:[38,48],pal:[510,590],cur:'4 ou 5 curiosidades',lia:'De 7 a 9 vezes',lg:5}};
 let TAM=TAMANHOS.G;const tamanho=k=>{TAM=TAMANHOS[k]||TAMANHOS.M};
 let ultPuxa=-1;const puxa=()=>{let i;do i=Math.floor(Math.random()*PUXA.length);while(i===ultPuxa);ultPuxa=i;return PUXA[i]};
 const roteiro=(s,fonte,tags)=>`Escreva um episódio ${LONGO?'de uns '+TAM.min:'curto'} de um podcast brasileiro de curiosidades, sobre o texto abaixo. Duas pessoas que são amigas de verdade e estão CONVERSANDO, não lendo.
 
 QUEM SÃO
-Lia (L): é quem conta, do começo ao fim. Leu sobre o assunto e está doida para dividir. Fala simples, usa comparações do dia a dia, tem humor seco e às vezes cutuca o Caio.
+Lia (L): é quem conta, do começo ao fim. Leu sobre o assunto e está doida para dividir. Fala simples, usa comparações do dia a dia, tem humor seco. É carinhosa com o Caio: gosta dos palpites dele, mesmo quando erram, e corrige como quem se diverte junto. Nunca dá bronca nem chama de bobagem.
 Caio (C): inteligente, curioso e engraçado. Ouve com atenção, comenta, pergunta o que ficou com vontade de saber, imagina a cena, repete do jeito dele o que acabou de aprender. É divertido pelo jeito de se espantar e de pensar em voz alta, não por contar piada.
 
 COMO CONVERSAM
@@ -280,15 +281,19 @@ COMO CONVERSAM
 - TAMANHO DAS FALAS: varia bastante. ${LONGO?TAM.lia+' no episódio, a Lia fala mais longamente, de 30 a 60 palavras seguidas, contando uma parte com calma, como quem conta um caso, em frases curtas. No resto, ela fala de 8 a 25 palavras':'Duas ou três vezes a Lia fala de 25 a 40 palavras seguidas'}. As falas do Caio são curtas, de 2 a 18 palavras.
 - O CAIO NÃO ENTRA A CADA FRASE. Ele deixa a Lia terminar a ideia e só então comenta ou pergunta. Quando ela está contando algo mais comprido, ele não interrompe.
 - Português do Brasil falado: "tá", "pra", "né", "peraí", "sério?", "olha só", "a gente". Nunca "por meio de", "segundo a publicação", "além disso", "de acordo com", "informou que".
+- UM FIO SÓ: o episódio gira em volta de UMA pergunta leve e concreta, que aparece até a quinta fala ("de onde vieram esses cavalos?"). Ela é respondida com calma perto da METADE. Depois da resposta não abra outro mistério: os dois só passeiam pelo que ela revelou. Fato que não conversa com a pergunta fica de fora, mesmo sendo curioso.
+- MAIS CENA, MENOS NÚMERO: a Lia faz a gente ver o lugar, a luz, o bicho, a textura, o som, com o que o texto dá. No episódio inteiro, no MÁXIMO 3 números, contando datas e medidas, e só os que espantam. Os outros viram comparação ou jeito de falar: "há uns duzentos anos", "do tamanho de um bairro", "pesa menos que uma carta". Nada de listar países, subespécies, nomes de cientistas ou datas.
+- O PESADO FICA DE FORA, mesmo estando no texto: morte, naufrágio, guerra, briga, doença, sofrimento, perigo, extinção. Conte a parte boa e siga, sem avisar que pulou.
+- NÃO REPITA MULETA: "pois é", "peraí", "imagina", "exato", "olha só", "nossa", "sério?", "bem isso", "nada a ver" aparecem no máximo UMA vez cada um no episódio inteiro. Varie ou vá direto ao ponto.
 - A LIA CONDUZ SEMPRE. O Caio nunca assume a história nem explica por várias falas seguidas.
 - AS FALAS DO CAIO VARIAM O TEMPO TODO: uma pergunta sincera, um comentário, um "ah, então é por isso que...", uma lembrança da vida dele, um palpite (que às vezes erra e às vezes acerta), uma reação curta, uma graça. Nunca duas graças seguidas, e a maioria das falas dele não é graça. Dá para sentir que ele está aprendendo e gostando.
 - DE VEZ EM QUANDO, no meio do que a Lia está contando, o Caio solta, numa fala ou duas, alguma coisa que ela não sabia. Ela se surpreende, gosta, e segue contando a partir dali. É natural e sem aviso, no ponto em que couber. Essa informação também tem de estar no texto.
-- PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
+- PROIBIDO para o Caio: comparar tudo com objeto ou bicho engraçado ("parece nome de remédio", "nome de feitiço", "blindado por quem?"), comentário espirituoso depois de cada informação, trocadilho, exagero, frase de efeito e gíria forçada ("raiz demais", "viajar na maionese").
 - PROIBIDO copiar frases do texto ou dividir o artigo em pedaços lidos em voz alta. Conte com outras palavras.
 - ABERTURA: um amigo puxando papo com o outro, como quem lembrou de uma coisa. Desta vez, ${puxa()}. A primeira fala já diz o nome do assunto, dentro da conversa. Até a terceira fala, fica claro numa frase simples o que é aquilo, e onde ou quando, se o texto disser.  PROIBIDO "o assunto de hoje", "hoje a gente vai falar", "hoje eu trouxe", "no episódio de hoje" ou qualquer jeito de apresentar programa. Sem "olá" e sem despedida.
 - Todo fato, nome e número sobre o assunto tem de estar no texto. As brincadeiras são só entre eles dois.
-- O tom é o mesmo do começo ao fim: leve e próximo, sem gritaria nem euforia. O final é conversa normal, com o mesmo ritmo. PROIBIDO falar em sono, dormir, descansar, bocejar, fechar os olhos, apagar a luz ou respirar fundo como convite a quem ouve, e PROIBIDO deixar os dois sonolentos, sussurrando ou devaneando.
-- Nada de suspense, susto, morte violenta ou alarme. Termine com uma última curiosidade ou uma brincadeira entre os dois, sem moral, sem frase poética e sem despedida.
+- O tom é o mesmo do começo ao fim: leve e próximo, sem gritaria nem euforia. O final segue no mesmo ritmo. PROIBIDO falar em sono, dormir, descansar, bocejar, fechar os olhos, apagar a luz ou respirar fundo como convite a quem ouve, e PROIBIDO deixar os dois sonolentos, sussurrando ou devaneando.
+- Nada de suspense, susto, morte violenta ou alarme. FINAL QUE POUSA: as duas ou três últimas falas deixam uma imagem tranquila e concreta do assunto, algo que está lá acontecendo agora, dita com palavras simples ("e eles tão lá agora, comendo grama no meio da neblina"). A última fala é da Lia, uma frase inteira. Sem piada, sem moral, sem resumo, sem pergunta e sem despedida.
 ${tags?'- Você pode pôr no máximo duas vezes <laugh>, espalhadas pela conversa, e até quatro reações curtas de quem ouve entre barras dentro da fala do outro, assim: "ela corta a folha |aham| e leva pra casa".\n':''}
 EXEMPLO DO JEITO (outro assunto, não use o conteúdo):
 ${EXEMPLO}
@@ -301,16 +306,34 @@ ${LONGO?`RITMO DO EPISÓDIO LONGO
 
 `:''}ANTES DE RESPONDER, releia só as falas do Caio. Se parecerem uma sequência de piadas, troque parte delas por curiosidade e comentário sincero. Se parecerem só perguntas de entrevista, ponha mais comentário e graça.
 
-FORMATO: de ${LONGO?TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras no total. Nunca passe de '+TAM.pal[1]:'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além das falas.
+FORMATO: ${LONGO?`primeiro, três linhas de plano, que não vão ao ar:
+FIO: a pergunta leve do episódio, e a resposta em poucas palavras
+CENA: a imagem que a Lia vai fazer a gente ver
+POUSO: a imagem tranquila do final
+Depois as falas: `:''}de ${LONGO?TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras no total. Nunca passe de '+TAM.pal[1]:'22 a 30 falas'}, uma por linha, começando com "L: " ou "C: ". Nada além disso.
 
 ASSUNTO: ${s.titulo}
 TEXTO:
 ${fonte}`;
 const semSinal=t=>t.replace(/<[^<>]{1,20}>/g,' ').replace(/\|[^|]{0,40}\|/g,' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim();
 function leRoteiro(t){
-  return lerPapo(t.replace(/\*\*|__/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/^\s*(Lia|Caio)\s*(\([^)]*\))?\s*:/gmi,(m,n)=>n[0].toUpperCase()+':')).map(f=>{const g=f.t.replace(/\((?:risos?|ri|rindo)\)/gi,'').trim(),c=semSinal(g);return g===c?{q:f.q,t:c}:{q:f.q,t:c,g}}).filter(f=>f.t);
+  return lerPapo(t.replace(/^\W*(FIO|CENA|POUSO)\W*:.*$/gmi,'').replace(/\*\*|__/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/^\s*(Lia|Caio)\s*(\([^)]*\))?\s*:/gmi,(m,n)=>n[0].toUpperCase()+':')).map(f=>{const g=f.t.replace(/\((?:risos?|ri|rindo)\)/gi,'').trim(),c=semSinal(g);return g===c?{q:f.q,t:c}:{q:f.q,t:c,g}}).filter(f=>f.t);
 }
 /* confere se é conversa de verdade: falas curtas, perguntas, nada copiado da fonte */
+const NUMERAL=/(?:\b(?:\d[\d.,]*|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|(?:duz|trez)ent[oa]s|(?:quatro|quinh|seis|sete|oito|nove)(?:c?ent[oa]s)|mil|milhao|milhoes|bilhao|bilhoes)\b(?: e | de |,? )?(?:(?:um|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\b ?)?)+/g;
+const MULETAS=['pois é','peraí','imagina','exato','olha só','nossa','sério','bem isso','nada a ver','credo','total'];
+/* o que o Fred pediu para o roteiro: poucos números, sem peso, sem bronca, sem muleta e um final que pousa */
+function estilo(f){
+  const r=[],z=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),tudo=f.map(x=>x.t).join('\n'),baixo=tudo.toLowerCase(),liso=z(tudo),fim=f.at(-1);
+  const ns=liso.match(NUMERAL)||[];if(ns.length>4)r.push('números demais ('+ns.length+'): deixe no máximo 3 no episódio inteiro e troque os outros por comparação ou por "há uns cem anos". Os de agora: '+ns.map(x=>x.trim()).join(', '));
+  const m=MULETAS.filter(k=>baixo.split(new RegExp('(?<![\\p{L}])'+k+'(?![\\p{L}])','u')).length>3);if(m.length)r.push('muletas repetidas: '+m.join(', ')+'. No máximo uma vez cada');
+  const p=[...new Set(liso.match(/\b(mort[eo]s?|morre\w*|morri\w*|matar\w*|matou|falec\w+|naufrag\w+|guerras?|assassin\w+|sangue|vitimas?|tragedia\w*|cemiterio\w*|extin[tc]\w+|doencas?|massacre\w*|bombarde\w*)\b/g)||[])];if(p.length)r.push('assunto pesado para a hora de dormir ('+p.join(', ')+'): deixe essa parte de fora, sem avisar');
+  if(/nome de (remedio|feitico|perfume|doenca|banda|marca)/.test(liso))r.push('o Caio comparou o nome com outra coisa ("parece nome de..."): tire');
+  if(/\b(bobagem|errou feio|tenha do|que burr\w+|deixa de ser)\b/.test(liso))r.push('a Lia dá bronca no Caio: troque por carinho');
+  if(f[0].q==='L'&&/me explica|o que e (isso|um|uma|o |a |aquel)|o que e [A-Z]?\w+\?/.test(z(f[0].t)))r.push('a Lia abriu perguntando o que é: quem conta é ela, então ela abre contando, ou é o Caio quem pergunta');
+  if(fim.q!=='L'||fim.t.split(/\s+/).length<8||/\?/.test(fim.t))r.push('o final não pousa: a última fala é da Lia, uma frase inteira com uma imagem tranquila do assunto, sem pergunta nem piada');
+  return r;
+}
 function criticas(f,fonte,s){
   const w=f.map(x=>x.t.split(/\s+/).length),r=[];if(LONGO){const t=w.reduce((a,b)=>a+b,0);const pede='escreva de '+TAM.falas.join(' a ')+' falas, entre '+TAM.pal.join(' e ')+' palavras';if(f.length<TAM.falas[0]*.75||t<TAM.pal[0]*.88)r.push('curto demais ('+f.length+' falas, '+t+' palavras): '+pede);if(t>TAM.pal[1]*1.05)r.push('longo demais ('+t+' palavras): '+pede);const lg=f.filter((x,i)=>x.q==='L'&&w[i]>=26).length;if(lg<TAM.lg)r.push('a Lia quase não desenvolve: ela precisa de pelo menos '+(TAM.lg+1)+' falas de 30 a 60 palavras, e o Caio não pode interromper a cada frase')}else if(f.length<12)r.push('poucas falas: escreva de 22 a 30');
   if(w.reduce((a,b)=>a+b,0)/w.length>(LONGO?24:19))r.push('falas longas demais: varie mais, com falas curtas no meio');
@@ -320,7 +343,7 @@ function criticas(f,fonte,s){
   if(f.slice(-8).some(x=>/\b(sono|sonolent\w+|bocej\w+|boa noite|cochil\w+|hora de dormir|vou dormir|dorme bem|durma|descans[ae]\w*|fech[ae]\w* os olhos|apag\w+ a luz|bons sonhos|sussurr\w+)\b/i.test(x.t))&&!/\b(sono|dormir|hiberna\w*)\b/i.test(fonte))r.push('o final fala de sono ou descanso: termine como conversa normal, com uma curiosidade ou brincadeira');
   const n=t=>(t.toLowerCase().match(/[\p{L}\d]+/gu)||[]),a=n(fonte),g=new Set();for(let i=0;i+7<=a.length;i++)g.add(a.slice(i,i+7).join(' '));
   let c=0;for(const x of f){const b=n(x.t);for(let i=0;i+7<=b.length;i++)if(g.has(b.slice(i,i+7).join(' '))){c++;break}}
-  if(c>(LONGO?3:1))r.push(c+' falas copiam frases do texto: conte com palavras de conversa');return r;
+  if(c>(LONGO?3:1))r.push(c+' falas copiam frases do texto: conte com palavras de conversa');if(LONGO)r.push(...estilo(f));return r;
 }
 async function escreveConversa(s,pressa=()=>false){
   etapa(s,1,'Escrevendo a conversa da Lia e do Caio',50);
@@ -329,7 +352,7 @@ async function escreveConversa(s,pressa=()=>false){
     let f,g;try{const r=await ia(p,s);f=leRoteiro(r.t);g=r.g}catch(e){erro=e;break}
     if(f.length<8||new Set(f.map(x=>x.q)).size<2){erro={code:'ia',message:'formato inesperado'};p+='\n\nATENÇÃO: responda só com as falas, uma por linha, começando com "L: " ou "C: ".';continue}
     const fora=numeros(f.map(x=>x.t).join(' ')).filter(n=>n.length>1&&!tem.has(n)),r=criticas(f,fonte,s);if(fora.length)r.unshift('estes números não estão no texto, tire: '+fora.join(', '));
-    if(!fora.length&&(!melhor||r.length<melhor.r)){melhor={f,r:r.length};if(g)s.g3=1}
+    if(!fora.length&&(!melhor||r.length<melhor.r)){melhor={f,r:r.length};s.restou=r.slice();if(g)s.g3=1}
     if(!r.length||melhor&&pressa()&&melhor.r<2)break;etapa(s,1,'Reescrevendo para soar mais natural',50);erro={code:'ia',message:r.join('; ')};
     p=roteiro(s,fonte,!!chave())+'\n\nUMA VERSÃO ANTERIOR FOI RECUSADA:\n- '+r.join('\n- ')+'\nEscreva outra, bem mais solta.';
   }

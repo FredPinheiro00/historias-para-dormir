@@ -50,7 +50,7 @@ function app(chave) {
   class DOMParser { parseFromString(h) { return { body: { textContent: h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/g, ' ') } } } }
   ctx = vm.createContext({ window: { Android }, localStorage, DOMParser, setTimeout, clearTimeout, URL, addEventListener() { }, console: { log: console.log, warn: (...a) => console.log('  !', ...a), error: console.error } });
   const fonte = ['faixas', 'papo', 'ponte'].map(f => fs.readFileSync(p('robo/app', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo,garanteLeva,sorteia,faixaWiki,PESADO,tamanho};', ctx);
+  vm.runInContext(fonte + '\n;globalThis.X={ALBUM,montaCatalogo,buscaWiki,escreveConversa,gravaGemini,gemini,ouviu,temCota,numeros,longo,garanteLeva,sorteia,faixaWiki,PESADO,tamanho,leRoteiro};', ctx);
   return ctx.X;
 }
 
@@ -58,6 +58,16 @@ function app(chave) {
 async function confere(X, s, papo) {
   const t = await X.gemini(`Você confere fatos. Compare a CONVERSA com o ARTIGO. Liste só afirmações factuais da conversa sobre o assunto que contrariam o artigo ou que não aparecem nele. Ignore piadas, opiniões, palpites errados que o outro corrige e conversa entre os dois. Responda só com um JSON: uma lista de frases curtas em português, ou [] se estiver tudo certo.\n\nARTIGO:\n${s.paragrafos.join('\n')}\n\nCONVERSA:\n${papo.map(f => f.q + ': ' + f.t).join('\n')}`, 1);
   const m = t.match(/\[[\s\S]*\]/); if (!m) return ['a conferência automática não respondeu']; try { return JSON.parse(m[0]).map(String).slice(0, 6) } catch { return ['a conferência automática não respondeu'] }
+}
+
+/* última leitura: só conserta palavra trocada, letra comida e concordância; se mudar mais que isso, fica a original */
+async function revisa(X, papo) {
+  try {
+    const t = await X.gemini(`Revise a ESCRITA das falas abaixo, que vão ser lidas em voz alta. Conserte só erro de digitação, palavra que não existe, letra faltando e concordância errada. Mantenha o jeito falado ("tá", "pra", "né"), as palavras, a ordem e o número de falas. Não melhore nem encurte nada. Devolva todas as ${papo.length} falas, uma por linha, começando com "L: " ou "C: ".\n\n${papo.map(f => f.q + ': ' + (f.g || f.t)).join('\n')}`, 1);
+    const n = X.leRoteiro(t), tam = x => x.t.split(/\s+/).length;
+    if (n.length !== papo.length || n.some((f, i) => f.q !== papo[i].q || Math.abs(tam(f) - tam(papo[i])) > 3)) { console.log('   revisão ignorada: mexeu demais'); return papo }
+    const m = n.filter((f, i) => f.t !== papo[i].t); if (m.length) console.log('   revisão:', m.map(f => f.t).join(' | ').slice(0, 300)); return n;
+  } catch (e) { console.log('   sem revisão:', e?.message || e?.code); return papo }
 }
 
 /* porteiro: só passa tema que combina com a hora de dormir. A IA lê uma leva de títulos de uma vez; se ela não responder, ficam as palavras proibidas */
@@ -117,7 +127,7 @@ async function capa(s, id) {
 const mede = f => Math.round(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 /* a dupla fala a 85% do ritmo natural dela, umas 2,17 palavras por segundo; o que a voz já fizer devagar não é esticado de novo */
 const RITMO = 2.17;
-const calma = (papo, seg) => Math.min(1, Math.max(.82, RITMO / (papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) / seg)));
+const calma = (papo, seg) => Math.min(1, Math.max(.85, RITMO / (papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) / seg)));
 /* os que já estavam no ar ganham o mesmo ritmo, uma vez só; o arquivo muda de nome para o aplicativo baixar de novo */
 function acalma() {
   const lista = le('site/lista.json', { v: 1, episodios: [] }); let n = 0;
@@ -163,7 +173,7 @@ async function gravar(quantos, longo) {
       if (longo) X.tamanho(await medida(X, s));
       let papo = s.papo?.length ? s.papo : null, duvidas = [];
       for (let i = 0; !papo; i++) {
-        const c = papo || await X.escreveConversa(s); duvidas = await confere(X, s, c);
+        const c = await revisa(X, await X.escreveConversa(s)); duvidas = await confere(X, s, c);
         if (duvidas.length && i < 2) { console.log('  refazendo:', duvidas.join(' | ')); continue }
         /* sem ninguém para conferir depois, só entra o que passou limpo na conferência */
         if (duvidas.length && AUTO) { console.log('  pulei, ainda com dúvida:', duvidas.join(' | ')); break }
@@ -172,6 +182,7 @@ async function gravar(quantos, longo) {
       if (!papo) continue;
       /* texto que não caberia em 5 minutos nem é gravado */
       if (longo && papo.reduce((a, f) => a + f.t.split(/\s+/).length, 0) > 635) { console.log('  pulei, texto longo demais para 5 minutos'); continue }
+      if (s.restou?.length) console.log('   ficou assim mesmo:', s.restou.map(x => x.slice(0, 90)).join(' | '));
       const cru = await X.gravaGemini(papo, s), mp3 = p('site/previa/episodios', id + '.mp3'), wav = path.join(TMP, id + '.norm.wav'); fs.mkdirSync(path.dirname(mp3), { recursive: true });
       ff(...(cru.endsWith('.pcm') ? ['-f', 's16le', '-ar', '24000', '-ac', '1'] : []), '-i', cru, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '24000', '-ac', '1', wav);
       /* fala calma; se passar de 5 minutos, abre mão de parte da calma e, no limite, acelera até 4% */
